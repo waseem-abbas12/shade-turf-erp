@@ -1,17 +1,11 @@
 import { apiRequest, escapeHtml, formatCurrency, formatVertical } from '../config.js';
+import { t } from '../i18n.js';
 import { state, openModal, closeModal, confirmAction, notifySaveBackup, showToast } from '../state.js';
 import { renderCustomFieldInputs, extractCustomFieldValues, renderCustomDataSummary } from '../dynamic-renderer.js';
 
 let empFilter = {
   active_status: 'all',
   search: '',
-};
-
-const LEDGER_LABELS = {
-  salary_accrual: 'Salary Accrued (+)',
-  adjustment: 'Bonus / Adjustment (+)',
-  money_taken: 'Taken / Advance (لیا / ایڈوانس)',
-  money_given: 'Given / Paid (دیا / ادائیگی)',
 };
 
 export async function renderEmployees(container) {
@@ -31,53 +25,53 @@ export async function renderEmployees(container) {
   container.innerHTML = `
     <div class="kpi-grid">
       <div class="kpi-card">
-        <div class="kpi-label">Monthly Agreed Payroll</div>
+        <div class="kpi-label">${t('emp.kpi.payroll')}</div>
         <div class="kpi-value">${formatCurrency(totalPayroll)}</div>
-        <div class="kpi-meta">${employees.length} employees shown</div>
+        <div class="kpi-meta">${t('emp.kpi.shownMeta', { count: employees.length })}</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Total Taken / Advance (لیا)</div>
+        <div class="kpi-label">${t('emp.kpi.taken')}</div>
         <div class="kpi-value">${formatCurrency(totalTaken)}</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Total Given / Paid (دیا)</div>
+        <div class="kpi-label">${t('emp.kpi.given')}</div>
         <div class="kpi-value">${formatCurrency(totalGiven)}</div>
       </div>
       <div class="kpi-card kpi-highlight">
-        <div class="kpi-label">Net Balance (Accrued - Taken - Given)</div>
+        <div class="kpi-label">${t('emp.kpi.netBalance')}</div>
         <div class="kpi-value">${formatCurrency(netBalance)}</div>
-        <div class="kpi-meta">${netBalance >= 0 ? 'Payable to staff' : 'Advance recoverable'}</div>
+        <div class="kpi-meta">${netBalance >= 0 ? t('emp.kpi.payableStaff') : t('emp.kpi.advanceRecoverable')}</div>
       </div>
     </div>
 
     <div class="card">
       <div class="card-header">
         <div class="filter-group">
-          <input class="input" style="width:230px;" id="emp-search" placeholder="Search name, role, phone..." value="${escapeHtml(empFilter.search)}" />
+          <input class="input" style="width:230px;" id="emp-search" placeholder="${escapeHtml(t('emp.searchPlaceholder'))}" value="${escapeHtml(empFilter.search)}" />
           <select class="select" style="width:150px;" id="emp-status-filter">
-            <option value="all" ${empFilter.active_status === 'all' ? 'selected' : ''}>All Staff</option>
-            <option value="active" ${empFilter.active_status === 'active' ? 'selected' : ''}>Active</option>
-            <option value="inactive" ${empFilter.active_status === 'inactive' ? 'selected' : ''}>Inactive</option>
+            <option value="all" ${empFilter.active_status === 'all' ? 'selected' : ''}>${t('emp.filter.all')}</option>
+            <option value="active" ${empFilter.active_status === 'active' ? 'selected' : ''}>${t('common.active')}</option>
+            <option value="inactive" ${empFilter.active_status === 'inactive' ? 'selected' : ''}>${t('common.inactive')}</option>
           </select>
         </div>
-        <button class="btn btn-primary" id="btn-add-emp">+ Add Employee</button>
+        <button class="btn btn-primary" id="btn-add-emp">${t('emp.addBtn')}</button>
       </div>
 
       ${
         employees.length === 0
-          ? `<div class="empty-state">No employees found for the current filters.</div>`
+          ? `<div class="empty-state">${t('emp.empty')}</div>`
           : `
             <div class="table-wrap">
               <table>
                 <thead>
                   <tr>
-                    <th>Employee &amp; Role</th>
-                    <th>Vertical</th>
-                    <th>Monthly Salary</th>
-                    <th>Taken (لیا)</th>
-                    <th>Given (دیا)</th>
-                    <th>Net Balance</th>
-                    <th>Actions</th>
+                    <th>${t('emp.th.empRole')}</th>
+                    <th>${t('dash.th.vertical')}</th>
+                    <th>${t('emp.th.salary')}</th>
+                    <th>${t('emp.th.taken')}</th>
+                    <th>${t('emp.th.given')}</th>
+                    <th>${t('emp.th.netBalance')}</th>
+                    <th>${t('common.actions')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -87,14 +81,14 @@ export async function renderEmployees(container) {
                       <tr>
                         <td>
                           <div class="cell-main">${escapeHtml(emp.full_name)}</div>
-                          <div class="cell-sub">${escapeHtml(emp.role_title || 'Staff')} • ${escapeHtml(emp.phone_number || 'No phone')}</div>
-                          <div class="cell-sub">Assigned Leads/Visits: ${emp.assigned_leads_count} • Status: ${escapeHtml(emp.active_status)}</div>
+                          <div class="cell-sub">${escapeHtml(emp.role_title || t('common.staff'))} • ${escapeHtml(emp.phone_number || t('common.noPhone'))}</div>
+                          <div class="cell-sub">${t('emp.assignedLeadsMeta', { count: emp.assigned_leads_count, status: escapeHtml(t(`common.${emp.active_status}`)) })}</div>
                           ${renderCustomDataSummary('employees', emp.custom_data)}
                         </td>
                         <td><span class="badge badge-outline">${formatVertical(emp.vertical_code)}</span></td>
                         <td>
                           <div class="cell-main">${formatCurrency(emp.monthly_salary)}</div>
-                          <div class="cell-sub">Accrued: ${formatCurrency(emp.total_accrued)}</div>
+                          <div class="cell-sub">${t('emp.accruedMeta', { amount: formatCurrency(emp.total_accrued) })}</div>
                         </td>
                         <td>${formatCurrency(emp.total_taken)}</td>
                         <td>${formatCurrency(emp.total_given)}</td>
@@ -102,14 +96,14 @@ export async function renderEmployees(container) {
                           <span class="badge ${emp.current_balance >= 0 ? 'badge-solid' : 'badge-alert'}">
                             ${formatCurrency(emp.current_balance)}
                           </span>
-                          <div class="cell-sub">${emp.current_balance >= 0 ? 'Payable' : 'Advance Overdrawn'}</div>
+                          <div class="cell-sub">${emp.current_balance >= 0 ? t('emp.balancePayable') : t('emp.balanceOverdrawn')}</div>
                         </td>
                         <td>
                           <div class="actions-cell">
-                            <button class="btn btn-soft btn-sm" data-ledger-emp="${emp.id}">+ Ledger Entry</button>
-                            <button class="btn btn-outline btn-sm" data-history-emp="${emp.id}">History (${(emp.ledger || []).length})</button>
-                            <button class="btn btn-outline btn-sm" data-edit-emp="${emp.id}">Edit</button>
-                            <button class="btn btn-danger-outline btn-sm" data-del-emp="${emp.id}">Delete</button>
+                            <button class="btn btn-soft btn-sm" data-ledger-emp="${emp.id}">${t('emp.btn.ledgerEntry')}</button>
+                            <button class="btn btn-outline btn-sm" data-history-emp="${emp.id}">${t('emp.btn.history', { count: (emp.ledger || []).length })}</button>
+                            <button class="btn btn-outline btn-sm" data-edit-emp="${emp.id}">${t('common.edit')}</button>
+                            <button class="btn btn-danger-outline btn-sm" data-del-emp="${emp.id}">${t('common.delete')}</button>
                           </div>
                         </td>
                       </tr>
@@ -172,14 +166,14 @@ export async function renderEmployees(container) {
   container.querySelectorAll('[data-del-emp]').forEach((btn) => {
     btn.addEventListener('click', async () => {
       const id = Number(btn.getAttribute('data-del-emp'));
-      const ok = await confirmAction('Delete Employee', 'Delete this employee and all their salary/advance ledger entries?', 'Delete');
+      const ok = await confirmAction(t('emp.confirm.deleteTitle'), t('emp.confirm.deleteMsg'), t('common.delete'));
       if (!ok) return;
       try {
         const res = await apiRequest(`/employees/${id}`, { method: 'DELETE' });
-        notifySaveBackup('Employee deleted', res);
+        notifySaveBackup(t('emp.toast.deleted'), res);
         await renderEmployees(container);
       } catch (err) {
-        showToast('Delete Failed', err.message, true);
+        showToast(t('common.deleteFailed'), err.message, true);
       }
     });
   });
@@ -190,37 +184,37 @@ function openEmployeeModal(existing, container) {
   const verticalCode = existing?.vertical_code || (state.vertical !== 'all' ? state.vertical : 'tensile_shades');
 
   openModal(
-    isEdit ? 'Edit Employee' : 'Add Employee',
+    isEdit ? t('emp.modal.editTitle') : t('emp.modal.addTitle'),
     `
     <form id="emp-form" class="form-grid">
       <div class="form-field">
-        <label class="form-label">Vertical *</label>
+        <label class="form-label">${t('common.verticalReq')}</label>
         <select class="select" name="vertical_code" required>
-          <option value="tensile_shades" ${verticalCode === 'tensile_shades' ? 'selected' : ''}>Tensile Shades</option>
-          <option value="landscaping" ${verticalCode === 'landscaping' ? 'selected' : ''}>Landscaping</option>
+          <option value="tensile_shades" ${verticalCode === 'tensile_shades' ? 'selected' : ''}>${t('vertical.tensile_shades')}</option>
+          <option value="landscaping" ${verticalCode === 'landscaping' ? 'selected' : ''}>${t('vertical.landscaping')}</option>
         </select>
       </div>
       <div class="form-field">
-        <label class="form-label">Status</label>
+        <label class="form-label">${t('common.status')}</label>
         <select class="select" name="active_status">
-          <option value="active" ${!existing || existing.active_status === 'active' ? 'selected' : ''}>Active</option>
-          <option value="inactive" ${existing?.active_status === 'inactive' ? 'selected' : ''}>Inactive</option>
+          <option value="active" ${!existing || existing.active_status === 'active' ? 'selected' : ''}>${t('common.active')}</option>
+          <option value="inactive" ${existing?.active_status === 'inactive' ? 'selected' : ''}>${t('common.inactive')}</option>
         </select>
       </div>
       <div class="form-field">
-        <label class="form-label">Full Name *</label>
+        <label class="form-label">${t('emp.modal.fullNameReq')}</label>
         <input class="input" name="full_name" required value="${escapeHtml(existing?.full_name || '')}" />
       </div>
       <div class="form-field">
-        <label class="form-label">Phone Number</label>
+        <label class="form-label">${t('emp.modal.phone')}</label>
         <input class="input" name="phone_number" value="${escapeHtml(existing?.phone_number || '')}" />
       </div>
       <div class="form-field">
-        <label class="form-label">Role / Trade</label>
-        <input class="input" name="role_title" value="${escapeHtml(existing?.role_title || '')}" placeholder="e.g., Welder, Surveyor, Horticulturist" />
+        <label class="form-label">${t('emp.modal.role')}</label>
+        <input class="input" name="role_title" value="${escapeHtml(existing?.role_title || '')}" placeholder="${escapeHtml(t('emp.modal.rolePh'))}" />
       </div>
       <div class="form-field">
-        <label class="form-label">Agreed Monthly Salary (PKR)</label>
+        <label class="form-label">${t('emp.modal.salary')}</label>
         <input class="input" type="number" step="any" min="0" name="monthly_salary" value="${existing?.monthly_salary ?? 0}" />
       </div>
       ${
@@ -229,20 +223,20 @@ function openEmployeeModal(existing, container) {
             <div class="form-field full-width">
               <label class="checkbox-row">
                 <input type="checkbox" name="accrue_initial_salary" checked />
-                <span>Accrue initial monthly salary to ledger immediately</span>
+                <span>${t('emp.modal.accrueInit')}</span>
               </label>
             </div>
           `
           : ''
       }
       <div class="form-field full-width">
-        <label class="form-label">Notes</label>
+        <label class="form-label">${t('common.notes')}</label>
         <textarea class="textarea" name="notes">${escapeHtml(existing?.notes || '')}</textarea>
       </div>
       ${renderCustomFieldInputs('employees', existing?.custom_data || {}, verticalCode)}
       <div class="form-actions">
-        <button type="button" class="btn btn-outline" id="emp-cancel-btn">Cancel</button>
-        <button type="submit" class="btn btn-primary">${isEdit ? 'Save Changes' : 'Add Employee'}</button>
+        <button type="button" class="btn btn-outline" id="emp-cancel-btn">${t('common.cancel')}</button>
+        <button type="submit" class="btn btn-primary">${isEdit ? t('common.saveChanges') : t('emp.modal.addTitle')}</button>
       </div>
     </form>
     `,
@@ -274,10 +268,10 @@ function openEmployeeModal(existing, container) {
             ? await apiRequest(`/employees/${existing.id}`, { method: 'PATCH', body: payload })
             : await apiRequest('/employees', { method: 'POST', body: payload });
           closeModal();
-          notifySaveBackup(isEdit ? 'Employee updated' : 'Employee added', res);
+          notifySaveBackup(isEdit ? t('emp.toast.updated') : t('emp.toast.added'), res);
           await renderEmployees(container);
         } catch (err) {
-          showToast('Save Failed', err.message, true);
+          showToast(t('common.saveFailed'), err.message, true);
         }
       });
     }
@@ -286,39 +280,39 @@ function openEmployeeModal(existing, container) {
 
 function openLedgerEntryModal(emp, container) {
   openModal(
-    `Employee Ledger Entry: ${emp.full_name}`,
+    t('emp.ledgerModal.title', { name: emp.full_name }),
     `
     <form id="emp-ledger-form" class="form-grid">
       <div class="form-field full-width">
         <div class="backup-shield-card">
-          <div class="shield-title">Current Net Balance: ${formatCurrency(emp.current_balance)}</div>
-          <div class="shield-meta">Agreed Salary: ${formatCurrency(emp.monthly_salary)} • Taken: ${formatCurrency(emp.total_taken)} • Given: ${formatCurrency(emp.total_given)}</div>
+          <div class="shield-title">${t('emp.ledgerModal.currentNet', { balance: formatCurrency(emp.current_balance) })}</div>
+          <div class="shield-meta">${t('emp.ledgerModal.meta', { salary: formatCurrency(emp.monthly_salary), taken: formatCurrency(emp.total_taken), given: formatCurrency(emp.total_given) })}</div>
         </div>
       </div>
       <div class="form-field">
-        <label class="form-label">Transaction Kind *</label>
+        <label class="form-label">${t('emp.ledgerModal.kindReq')}</label>
         <select class="select" name="entry_kind" required>
-          <option value="money_taken">Money Taken / Advance (لیا / ایڈوانس)</option>
-          <option value="money_given">Money Given / Salary Paid (دیا / ادائیگی)</option>
-          <option value="salary_accrual">Monthly Salary Accrual (+)</option>
-          <option value="adjustment">Bonus / Overtime Adjustment (+)</option>
+          <option value="money_taken">${t('emp.ledgerModal.optTaken')}</option>
+          <option value="money_given">${t('emp.ledgerModal.optGiven')}</option>
+          <option value="salary_accrual">${t('emp.ledgerModal.optAccrual')}</option>
+          <option value="adjustment">${t('emp.ledgerModal.optAdjustment')}</option>
         </select>
       </div>
       <div class="form-field">
-        <label class="form-label">Amount (PKR) *</label>
-        <input class="input" type="number" step="any" min="1" required name="amount" placeholder="Enter amount" />
+        <label class="form-label">${t('emp.ledgerModal.amtReq')}</label>
+        <input class="input" type="number" step="any" min="1" required name="amount" placeholder="${escapeHtml(t('emp.ledgerModal.amtPh'))}" />
       </div>
       <div class="form-field">
-        <label class="form-label">Date</label>
+        <label class="form-label">${t('acc.payModal.date')}</label>
         <input class="input" type="date" name="entry_date" value="${new Date().toISOString().slice(0, 10)}" />
       </div>
       <div class="form-field">
-        <label class="form-label">Notes</label>
-        <input class="input" name="notes" placeholder="e.g., Site expense advance, salary transfer" />
+        <label class="form-label">${t('common.notes')}</label>
+        <input class="input" name="notes" placeholder="${escapeHtml(t('emp.ledgerModal.notesPh'))}" />
       </div>
       <div class="form-actions">
-        <button type="button" class="btn btn-outline" id="ledger-cancel-btn">Cancel</button>
-        <button type="submit" class="btn btn-primary">Post Ledger Entry</button>
+        <button type="button" class="btn btn-outline" id="ledger-cancel-btn">${t('common.cancel')}</button>
+        <button type="submit" class="btn btn-primary">${t('emp.ledgerModal.submit')}</button>
       </div>
     </form>
     `,
@@ -338,10 +332,10 @@ function openLedgerEntryModal(emp, container) {
             },
           });
           closeModal();
-          notifySaveBackup('Employee ledger updated', res);
+          notifySaveBackup(t('emp.toast.ledgerUpdated'), res);
           await renderEmployees(container);
         } catch (err) {
-          showToast('Ledger Error', err.message, true);
+          showToast(t('emp.toast.ledgerError'), err.message, true);
         }
       });
     }
@@ -351,18 +345,18 @@ function openLedgerEntryModal(emp, container) {
 function openLedgerHistoryModal(emp) {
   const rows = emp.ledger || [];
   openModal(
-    `Ledger History: ${emp.full_name}`,
+    t('emp.histModal.title', { name: emp.full_name }),
     rows.length === 0
-      ? `<div class="empty-state">No ledger entries recorded yet for ${escapeHtml(emp.full_name)}.</div>`
+      ? `<div class="empty-state">${t('emp.histModal.empty', { name: escapeHtml(emp.full_name) })}</div>`
       : `
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>Date</th>
-                <th>Kind</th>
-                <th>Amount</th>
-                <th>Notes</th>
+                <th>${t('acc.payModal.date')}</th>
+                <th>${t('emp.histModal.th.kind')}</th>
+                <th>${t('acc.th.total')}</th>
+                <th>${t('common.notes')}</th>
               </tr>
             </thead>
             <tbody>
@@ -371,7 +365,7 @@ function openLedgerHistoryModal(emp) {
                   (l) => `
                   <tr>
                     <td>${escapeHtml(l.entry_date)}</td>
-                    <td><span class="badge ${l.entry_kind === 'salary_accrual' || l.entry_kind === 'adjustment' ? 'badge-solid' : 'badge-outline'}">${LEDGER_LABELS[l.entry_kind] || escapeHtml(l.entry_kind)}</span></td>
+                    <td><span class="badge ${l.entry_kind === 'salary_accrual' || l.entry_kind === 'adjustment' ? 'badge-solid' : 'badge-outline'}">${escapeHtml(t(`emp.ledger.${l.entry_kind}`))}</span></td>
                     <td class="cell-main">${formatCurrency(l.amount)}</td>
                     <td>${escapeHtml(l.notes || '—')}</td>
                   </tr>

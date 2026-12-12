@@ -326,3 +326,29 @@ body {
     padding: 16px;
   }
 }
+
+/* RTL Support for Urdu */
+html[dir="rtl"] body {
+  font-family: "Noto Naskh Arabic", "Noto Nastaliq Urdu", "Segoe UI", Tahoma, sans-serif;
+}
+
+html[dir="rtl"] .sidebar {
+  border-right: none;
+  border-left: 1px solid var(--border-subtle);
+}
+
+html[dir="rtl"] .nav-item {
+  text-align: right;
+}
+
+@media (max-width: 860px) {
+  html[dir="rtl"] .sidebar {
+    left: auto;
+    right: -280px;
+    transition: right 0.2s ease;
+  }
+
+  html[dir="rtl"] .sidebar.open {
+    right: 0;
+  }
+}

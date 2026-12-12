@@ -15,56 +15,56 @@
       <div class="sidebar-brand">
         <div class="brand-mark">ST</div>
         <div>
-          <div class="brand-title">Shade &amp; Turf ERP</div>
-          <div class="brand-subtitle">Field CRM &amp; Auto-Backup</div>
+          <div class="brand-title" data-i18n="brand.title">Shade &amp; Turf ERP</div>
+          <div class="brand-subtitle" data-i18n="brand.subtitle">Field CRM &amp; Auto-Backup</div>
         </div>
       </div>
 
       <nav class="sidebar-nav" id="sidebar-nav">
-        <div class="nav-group-label">Core Operations</div>
+        <div class="nav-group-label" data-i18n="nav.group.core">Core Operations</div>
         <button class="nav-item active" data-view="dashboard">
           <span class="nav-icon">&#9635;</span>
-          <span>Dashboard Overview</span>
+          <span data-i18n="nav.dashboard">Dashboard Overview</span>
         </button>
         <button class="nav-item" data-view="leads-visits">
           <span class="nav-icon">&#9742;</span>
-          <span>Leads, Calls &amp; Visits</span>
+          <span data-i18n="nav.leads">Leads, Calls &amp; Visits</span>
         </button>
         <button class="nav-item" data-view="sites">
           <span class="nav-icon">&#9873;</span>
-          <span>Active Work Sites</span>
+          <span data-i18n="nav.sites">Active Work Sites</span>
         </button>
         <button class="nav-item" data-view="inventory">
           <span class="nav-icon">&#9638;</span>
-          <span>Inventory &amp; Stock</span>
+          <span data-i18n="nav.inventory">Inventory &amp; Stock</span>
         </button>
         <button class="nav-item" data-view="accounts">
           <span class="nav-icon">&#8644;</span>
-          <span>Receivables &amp; Payables</span>
+          <span data-i18n="nav.accounts">Receivables &amp; Payables</span>
         </button>
         <button class="nav-item" data-view="employees">
           <span class="nav-icon">&#9823;</span>
-          <span>Employees &amp; Ledger</span>
+          <span data-i18n="nav.employees">Employees &amp; Ledger</span>
         </button>
 
-        <div class="nav-group-label">Customization</div>
+        <div class="nav-group-label" data-i18n="nav.group.custom">Customization</div>
         <button class="nav-item" data-view="customizer">
           <span class="nav-icon">&#9881;</span>
-          <span>System Customizer</span>
+          <span data-i18n="nav.customizer">System Customizer</span>
         </button>
         <div id="custom-modules-nav" class="custom-modules-nav"></div>
 
-        <div class="nav-group-label">Data Protection</div>
+        <div class="nav-group-label" data-i18n="nav.group.protection">Data Protection</div>
         <button class="nav-item" data-view="backups">
           <span class="nav-icon">&#8635;</span>
-          <span>Backup &amp; Restore</span>
+          <span data-i18n="nav.backups">Backup &amp; Restore</span>
         </button>
       </nav>
 
       <div class="sidebar-footer">
         <div class="backup-shield-card" id="sidebar-backup-status">
-          <div class="shield-title">Zero Data Loss Shield</div>
-          <div class="shield-meta" id="sidebar-backup-meta">Checking local SQLite...</div>
+          <div class="shield-title" data-i18n="shield.title">Zero Data Loss Shield</div>
+          <div class="shield-meta" id="sidebar-backup-meta" data-i18n="shield.checking">Checking local SQLite...</div>
         </div>
       </div>
     </aside>
@@ -82,20 +82,26 @@
 
         <div class="topbar-right">
           <div class="vertical-switcher" id="vertical-switcher" role="group" aria-label="Business Vertical Filter">
-            <button type="button" class="switcher-btn active" data-vertical="all">All Verticals</button>
-            <button type="button" class="switcher-btn" data-vertical="tensile_shades">Tensile Shades</button>
-            <button type="button" class="switcher-btn" data-vertical="landscaping">Landscaping</button>
+            <button type="button" class="switcher-btn active" data-vertical="all" data-i18n="vertical.all">All Verticals</button>
+            <button type="button" class="switcher-btn" data-vertical="tensile_shades" data-i18n="vertical.tensile_shades">Tensile Shades</button>
+            <button type="button" class="switcher-btn" data-vertical="landscaping" data-i18n="vertical.landscaping">Landscaping</button>
+          </div>
+
+          <div class="vertical-switcher lang-switcher" id="lang-switcher" role="group" aria-label="Language Switcher">
+            <button type="button" class="switcher-btn active" data-lang="en">EN</button>
+            <button type="button" class="switcher-btn" data-lang="ur">اردو</button>
+            <button type="button" class="switcher-btn" data-lang="roman">Roman</button>
           </div>
 
           <button type="button" class="backup-pill" id="header-backup-pill" title="Open Backup & Restore Center">
             <span class="pill-dot"></span>
-            <span id="header-backup-text">Auto-Backup Ready</span>
+            <span id="header-backup-text" data-i18n="header.backupReady">Auto-Backup Ready</span>
           </button>
         </div>
       </header>
 
       <main class="content-area" id="main-content">
-        <div class="loading-box">Loading workspace data...</div>
+        <div class="loading-box" data-i18n="common.loading">Loading workspace data...</div>
       </main>
     </div>
   </div>

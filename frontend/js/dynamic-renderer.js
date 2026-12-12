@@ -1,4 +1,5 @@
 import { apiRequest, escapeHtml, formatVertical } from './config.js';
+import { t } from './i18n.js';
 import { state, openModal, closeModal, confirmAction, notifySaveBackup, showToast, loadSchemaAndHealth } from './state.js';
 
 export function getCustomFieldsFor(entity, verticalCode = 'all') {
@@ -41,7 +42,7 @@ export function renderCustomFieldInputs(entity, existingData = {}, verticalCode 
           <div class="form-field">
             <label class="form-label">${escapeHtml(field.field_label)}${reqStar}</label>
             <select class="select" name="${escapeHtml(inputName)}" ${requiredAttr}>
-              <option value="">-- Select --</option>
+              <option value="">${t('common.selectPlaceholder')}</option>
               ${opts}
             </select>
           </div>
@@ -55,7 +56,7 @@ export function renderCustomFieldInputs(entity, existingData = {}, verticalCode 
             <label class="form-label">${escapeHtml(field.field_label)}</label>
             <label class="checkbox-row">
               <input type="checkbox" name="${escapeHtml(inputName)}" ${checked} />
-              <span>Yes / Enabled</span>
+              <span>${t('common.yesEnabled')}</span>
             </label>
           </div>
         `;
@@ -79,7 +80,7 @@ export function renderCustomFieldInputs(entity, existingData = {}, verticalCode 
     })
     .join('');
 
-  return `<div class="form-section-title">Custom Fields (${fields.length})</div>${controls}`;
+  return `<div class="form-section-title">${t('dyn.customFieldsTitle', { count: fields.length })}</div>${controls}`;
 }
 
 export function extractCustomFieldValues(formEl, entity) {
@@ -108,7 +109,7 @@ export function renderCustomDataSummary(entity, customData = {}) {
   for (const f of fields) {
     const v = customData?.[f.field_key];
     if (v !== undefined && v !== '' && v !== null) {
-      const displayVal = typeof v === 'boolean' ? (v ? 'Yes' : 'No') : v;
+      const displayVal = typeof v === 'boolean' ? (v ? t('common.yes') : t('common.no')) : v;
       entries.push(`${escapeHtml(f.field_label)}: <strong>${escapeHtml(displayVal)}</strong>`);
     }
   }
@@ -149,7 +150,7 @@ export function renderSidebarCustomModules(onSelectModule) {
 export async function renderCustomModuleWorkspace(container, slug) {
   const mod = (state.schema.modules || []).find((m) => m.module_slug === slug);
   if (!mod) {
-    container.innerHTML = `<div class="empty-state">Custom module "${escapeHtml(slug)}" was not found.</div>`;
+    container.innerHTML = `<div class="empty-state">${t('dyn.modNotFound', { slug: escapeHtml(slug) })}</div>`;
     return;
   }
 
@@ -160,16 +161,16 @@ export async function renderCustomModuleWorkspace(container, slug) {
       <div class="card-header">
         <div>
           <h2 class="card-title">${escapeHtml(mod.module_name)}</h2>
-          <p class="card-subtitle">${escapeHtml(mod.description || 'Custom functional module with interactive checklists')}</p>
+          <p class="card-subtitle">${escapeHtml(mod.description || t('dyn.defaultDesc'))}</p>
         </div>
         <div class="filter-group">
-          <button class="btn btn-primary" id="btn-add-mod-record">+ New Record</button>
+          <button class="btn btn-primary" id="btn-add-mod-record">${t('dyn.newRecord')}</button>
         </div>
       </div>
 
       ${
         records.length === 0
-          ? `<div class="empty-state">No records yet in <strong>${escapeHtml(mod.module_name)}</strong>. Click "+ New Record" to create one.</div>`
+          ? `<div class="empty-state">${t('dyn.empty', { name: escapeHtml(mod.module_name) })}</div>`
           : `
             <div class="stack-list">
               ${records
@@ -186,12 +187,12 @@ export async function renderCustomModuleWorkspace(container, slug) {
                       <div class="card-header" style="margin-bottom:8px;">
                         <div>
                           <div class="cell-main">${escapeHtml(rec.title)}</div>
-                          <div class="cell-sub">${formatVertical(rec.vertical_code)} • Checklist: ${doneCount}/${checklist.length} done</div>
+                          <div class="cell-sub">${formatVertical(rec.vertical_code)} • ${t('dyn.checklistProgress', { done: doneCount, total: checklist.length })}</div>
                         </div>
                         <div class="filter-group">
                           <span class="badge badge-soft">${escapeHtml(rec.status_label)}</span>
-                          <button class="btn btn-outline btn-sm" data-edit-mod-rec="${rec.id}">Edit</button>
-                          <button class="btn btn-danger-outline btn-sm" data-del-mod-rec="${rec.id}">Delete</button>
+                          <button class="btn btn-outline btn-sm" data-edit-mod-rec="${rec.id}">${t('common.edit')}</button>
+                          <button class="btn btn-danger-outline btn-sm" data-del-mod-rec="${rec.id}">${t('common.delete')}</button>
                         </div>
                       </div>
                       ${extraEntries ? `<div class="filter-group" style="margin-bottom:8px;">${extraEntries}</div>` : ''}
@@ -236,14 +237,14 @@ export async function renderCustomModuleWorkspace(container, slug) {
   container.querySelectorAll('[data-del-mod-rec]').forEach((btn) => {
     btn.addEventListener('click', async () => {
       const id = Number(btn.getAttribute('data-del-mod-rec'));
-      const ok = await confirmAction('Delete Record', 'Are you sure you want to delete this custom module record?', 'Delete');
+      const ok = await confirmAction(t('dyn.confirm.delTitle'), t('dyn.confirm.delMsg'), t('common.delete'));
       if (!ok) return;
       try {
         const res = await apiRequest(`/customizer/modules/${encodeURIComponent(slug)}/records/${id}`, { method: 'DELETE' });
-        notifySaveBackup('Record deleted', res);
+        notifySaveBackup(t('dyn.toast.deleted'), res);
         await renderCustomModuleWorkspace(container, slug);
       } catch (err) {
-        showToast('Delete Failed', err.message, true);
+        showToast(t('common.deleteFailed'), err.message, true);
       }
     });
   });
@@ -264,10 +265,10 @@ export async function renderCustomModuleWorkspace(container, slug) {
           method: 'PATCH',
           body: { checklist_state: updatedChecklist },
         });
-        notifySaveBackup('Checklist updated', res);
+        notifySaveBackup(t('dyn.toast.checklistUpdated'), res);
         await renderCustomModuleWorkspace(container, slug);
       } catch (err) {
-        showToast('Update Failed', err.message, true);
+        showToast(t('common.updateFailed'), err.message, true);
       }
     });
   });
@@ -279,31 +280,31 @@ function openModuleRecordModal(mod, existing, container) {
   const notesVal = existing?.record_data?.notes || '';
 
   openModal(
-    isEdit ? `Edit: ${mod.module_name}` : `New Record: ${mod.module_name}`,
+    isEdit ? t('dyn.modal.editTitle', { name: mod.module_name }) : t('dyn.modal.newTitle', { name: mod.module_name }),
     `
     <form id="mod-rec-form" class="form-grid">
       <div class="form-field">
-        <label class="form-label">Vertical *</label>
+        <label class="form-label">${t('common.verticalReq')}</label>
         <select class="select" name="vertical_code" required>
-          <option value="tensile_shades" ${defaultVertical === 'tensile_shades' ? 'selected' : ''}>Tensile Shades</option>
-          <option value="landscaping" ${defaultVertical === 'landscaping' ? 'selected' : ''}>Landscaping</option>
+          <option value="tensile_shades" ${defaultVertical === 'tensile_shades' ? 'selected' : ''}>${t('vertical.tensile_shades')}</option>
+          <option value="landscaping" ${defaultVertical === 'landscaping' ? 'selected' : ''}>${t('vertical.landscaping')}</option>
         </select>
       </div>
       <div class="form-field">
-        <label class="form-label">Status Label</label>
+        <label class="form-label">${t('dyn.modal.statusLabel')}</label>
         <input class="input" name="status_label" value="${escapeHtml(existing?.status_label || 'Active')}" />
       </div>
       <div class="form-field full-width">
-        <label class="form-label">Record Title *</label>
-        <input class="input" name="title" required value="${escapeHtml(existing?.title || '')}" placeholder="e.g., Site Handover Inspection" />
+        <label class="form-label">${t('dyn.modal.recordTitleReq')}</label>
+        <input class="input" name="title" required value="${escapeHtml(existing?.title || '')}" placeholder="${escapeHtml(t('dyn.modal.recordTitlePh'))}" />
       </div>
       <div class="form-field full-width">
-        <label class="form-label">Notes / Reference</label>
+        <label class="form-label">${t('dyn.modal.notesRef')}</label>
         <textarea class="textarea" name="notes">${escapeHtml(notesVal)}</textarea>
       </div>
       <div class="form-actions">
-        <button type="button" class="btn btn-outline" id="mod-rec-cancel">Cancel</button>
-        <button type="submit" class="btn btn-primary">${isEdit ? 'Save Changes' : 'Create Record'}</button>
+        <button type="button" class="btn btn-outline" id="mod-rec-cancel">${t('common.cancel')}</button>
+        <button type="submit" class="btn btn-primary">${isEdit ? t('common.saveChanges') : t('dyn.modal.createBtn')}</button>
       </div>
     </form>
     `,
@@ -336,10 +337,10 @@ function openModuleRecordModal(mod, existing, container) {
           }
           closeModal();
           await loadSchemaAndHealth();
-          notifySaveBackup(isEdit ? 'Record updated' : 'Record created', res);
+          notifySaveBackup(isEdit ? t('dyn.toast.updated') : t('dyn.toast.created'), res);
           await renderCustomModuleWorkspace(container, mod.module_slug);
         } catch (err) {
-          showToast('Save Failed', err.message, true);
+          showToast(t('common.saveFailed'), err.message, true);
         }
       });
     }

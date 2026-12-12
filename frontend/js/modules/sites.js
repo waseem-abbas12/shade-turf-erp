@@ -1,17 +1,11 @@
 import { apiRequest, escapeHtml, formatVertical } from '../config.js';
+import { t } from '../i18n.js';
 import { state, openModal, closeModal, confirmAction, notifySaveBackup, showToast } from '../state.js';
 import { renderCustomFieldInputs, extractCustomFieldValues, renderCustomDataSummary } from '../dynamic-renderer.js';
 
 let siteFilter = {
   work_status: 'all',
   search: '',
-};
-
-const STATUS_LABELS = {
-  planned: 'Planned',
-  in_progress: 'In Progress (Running)',
-  on_hold: 'On Hold',
-  completed: 'Completed',
 };
 
 export async function renderSites(container) {
@@ -33,19 +27,19 @@ export async function renderSites(container) {
   container.innerHTML = `
     <div class="kpi-grid">
       <div class="kpi-card">
-        <div class="kpi-label">Total Sites Shown</div>
+        <div class="kpi-label">${t('sites.kpi.total')}</div>
         <div class="kpi-value">${sites.length}</div>
       </div>
       <div class="kpi-card kpi-highlight">
-        <div class="kpi-label">Currently Running (In Progress)</div>
+        <div class="kpi-label">${t('sites.kpi.running')}</div>
         <div class="kpi-value">${activeCount}</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Planned / Upcoming</div>
+        <div class="kpi-label">${t('sites.kpi.planned')}</div>
         <div class="kpi-value">${plannedCount}</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Completed &amp; Handed Over</div>
+        <div class="kpi-label">${t('sites.kpi.completed')}</div>
         <div class="kpi-value">${completedCount}</div>
       </div>
     </div>
@@ -53,32 +47,32 @@ export async function renderSites(container) {
     <div class="card">
       <div class="card-header">
         <div class="filter-group">
-          <input class="input" style="width:240px;" id="site-search" placeholder="Search site, client, address..." value="${escapeHtml(siteFilter.search)}" />
+          <input class="input" style="width:240px;" id="site-search" placeholder="${escapeHtml(t('sites.searchPlaceholder'))}" value="${escapeHtml(siteFilter.search)}" />
           <select class="select" style="width:180px;" id="site-status-filter">
-            <option value="all" ${siteFilter.work_status === 'all' ? 'selected' : ''}>All Statuses</option>
-            <option value="in_progress" ${siteFilter.work_status === 'in_progress' ? 'selected' : ''}>In Progress</option>
-            <option value="planned" ${siteFilter.work_status === 'planned' ? 'selected' : ''}>Planned</option>
-            <option value="on_hold" ${siteFilter.work_status === 'on_hold' ? 'selected' : ''}>On Hold</option>
-            <option value="completed" ${siteFilter.work_status === 'completed' ? 'selected' : ''}>Completed</option>
+            <option value="all" ${siteFilter.work_status === 'all' ? 'selected' : ''}>${t('sites.filter.allStatuses')}</option>
+            <option value="in_progress" ${siteFilter.work_status === 'in_progress' ? 'selected' : ''}>${t('sites.filter.inProgress')}</option>
+            <option value="planned" ${siteFilter.work_status === 'planned' ? 'selected' : ''}>${t('sites.status.planned')}</option>
+            <option value="on_hold" ${siteFilter.work_status === 'on_hold' ? 'selected' : ''}>${t('sites.status.on_hold')}</option>
+            <option value="completed" ${siteFilter.work_status === 'completed' ? 'selected' : ''}>${t('sites.status.completed')}</option>
           </select>
         </div>
-        <button class="btn btn-primary" id="btn-add-site">+ Add Work Site</button>
+        <button class="btn btn-primary" id="btn-add-site">${t('sites.addBtn')}</button>
       </div>
 
       ${
         sites.length === 0
-          ? `<div class="empty-state">No work sites match the current filters.</div>`
+          ? `<div class="empty-state">${t('sites.empty')}</div>`
           : `
             <div class="table-wrap">
               <table>
                 <thead>
                   <tr>
-                    <th>Site &amp; Address</th>
-                    <th>Client</th>
-                    <th>Vertical</th>
-                    <th>Work Status</th>
-                    <th style="width:190px;">Progress</th>
-                    <th>Actions</th>
+                    <th>${t('sites.th.siteAddress')}</th>
+                    <th>${t('sites.th.client')}</th>
+                    <th>${t('sites.th.vertical')}</th>
+                    <th>${t('sites.th.workStatus')}</th>
+                    <th style="width:190px;">${t('sites.th.progress')}</th>
+                    <th>${t('common.actions')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -94,12 +88,12 @@ export async function renderSites(container) {
                         </td>
                         <td>
                           <div>${escapeHtml(s.client_name || '—')}</div>
-                          ${s.lead_contact_name ? `<div class="cell-sub">Lead: ${escapeHtml(s.lead_contact_name)}</div>` : ''}
+                          ${s.lead_contact_name ? `<div class="cell-sub">${t('sites.leadPrefix')} ${escapeHtml(s.lead_contact_name)}</div>` : ''}
                         </td>
                         <td><span class="badge badge-outline">${formatVertical(s.vertical_code)}</span></td>
                         <td>
                           <span class="badge ${s.work_status === 'completed' ? 'badge-solid' : s.work_status === 'on_hold' ? 'badge-alert' : 'badge-soft'}">
-                            ${STATUS_LABELS[s.work_status] || escapeHtml(s.work_status)}
+                            ${escapeHtml(t(`sites.status.${s.work_status}`))}
                           </span>
                         </td>
                         <td>
@@ -110,11 +104,11 @@ export async function renderSites(container) {
                           <div class="actions-cell">
                             ${
                               s.work_status !== 'completed'
-                                ? `<button class="btn btn-soft btn-sm" data-complete-site="${s.id}">Complete</button>`
+                                ? `<button class="btn btn-soft btn-sm" data-complete-site="${s.id}">${t('sites.btn.complete')}</button>`
                                 : ''
                             }
-                            <button class="btn btn-outline btn-sm" data-edit-site="${s.id}">Edit</button>
-                            <button class="btn btn-danger-outline btn-sm" data-del-site="${s.id}">Delete</button>
+                            <button class="btn btn-outline btn-sm" data-edit-site="${s.id}">${t('common.edit')}</button>
+                            <button class="btn btn-danger-outline btn-sm" data-del-site="${s.id}">${t('common.delete')}</button>
                           </div>
                         </td>
                       </tr>
@@ -166,10 +160,10 @@ export async function renderSites(container) {
           method: 'PATCH',
           body: { work_status: 'completed', progress_percent: 100 },
         });
-        notifySaveBackup('Site marked Completed', res);
+        notifySaveBackup(t('sites.toast.completed'), res);
         await renderSites(container);
       } catch (err) {
-        showToast('Update Failed', err.message, true);
+        showToast(t('common.updateFailed'), err.message, true);
       }
     });
   });
@@ -177,14 +171,14 @@ export async function renderSites(container) {
   container.querySelectorAll('[data-del-site]').forEach((btn) => {
     btn.addEventListener('click', async () => {
       const id = Number(btn.getAttribute('data-del-site'));
-      const ok = await confirmAction('Delete Work Site', 'Are you sure you want to remove this work site?', 'Delete');
+      const ok = await confirmAction(t('sites.confirm.deleteTitle'), t('sites.confirm.deleteMsg'), t('common.delete'));
       if (!ok) return;
       try {
         const res = await apiRequest(`/sites/${id}`, { method: 'DELETE' });
-        notifySaveBackup('Work site deleted', res);
+        notifySaveBackup(t('sites.toast.deleted'), res);
         await renderSites(container);
       } catch (err) {
-        showToast('Delete Failed', err.message, true);
+        showToast(t('common.deleteFailed'), err.message, true);
       }
     });
   });
@@ -201,56 +195,56 @@ function openSiteModal(existing, leads, container) {
     .join('');
 
   openModal(
-    isEdit ? 'Edit Work Site' : 'Add Work Site',
+    isEdit ? t('sites.modal.editTitle') : t('sites.modal.addTitle'),
     `
     <form id="site-form" class="form-grid">
       <div class="form-field">
-        <label class="form-label">Vertical *</label>
+        <label class="form-label">${t('common.verticalReq')}</label>
         <select class="select" name="vertical_code" required>
-          <option value="tensile_shades" ${verticalCode === 'tensile_shades' ? 'selected' : ''}>Tensile Shades</option>
-          <option value="landscaping" ${verticalCode === 'landscaping' ? 'selected' : ''}>Landscaping</option>
+          <option value="tensile_shades" ${verticalCode === 'tensile_shades' ? 'selected' : ''}>${t('vertical.tensile_shades')}</option>
+          <option value="landscaping" ${verticalCode === 'landscaping' ? 'selected' : ''}>${t('vertical.landscaping')}</option>
         </select>
       </div>
       <div class="form-field">
-        <label class="form-label">Linked Lead / Visit</label>
+        <label class="form-label">${t('sites.modal.linkedLead')}</label>
         <select class="select" name="lead_visit_id">
-          <option value="">-- None --</option>
+          <option value="">${t('common.none')}</option>
           ${leadOptions}
         </select>
       </div>
       <div class="form-field">
-        <label class="form-label">Site Name *</label>
+        <label class="form-label">${t('sites.modal.siteNameReq')}</label>
         <input class="input" name="site_name" required value="${escapeHtml(existing?.site_name || '')}" />
       </div>
       <div class="form-field">
-        <label class="form-label">Client Name</label>
+        <label class="form-label">${t('sites.modal.clientName')}</label>
         <input class="input" name="client_name" value="${escapeHtml(existing?.client_name || '')}" />
       </div>
       <div class="form-field full-width">
-        <label class="form-label">Location Address *</label>
+        <label class="form-label">${t('sites.modal.addressReq')}</label>
         <input class="input" name="location_address" required value="${escapeHtml(existing?.location_address || '')}" />
       </div>
       <div class="form-field">
-        <label class="form-label">Work Status</label>
+        <label class="form-label">${t('sites.modal.workStatus')}</label>
         <select class="select" name="work_status">
-          <option value="planned" ${existing?.work_status === 'planned' ? 'selected' : ''}>Planned</option>
-          <option value="in_progress" ${!existing || existing.work_status === 'in_progress' ? 'selected' : ''}>In Progress</option>
-          <option value="on_hold" ${existing?.work_status === 'on_hold' ? 'selected' : ''}>On Hold</option>
-          <option value="completed" ${existing?.work_status === 'completed' ? 'selected' : ''}>Completed</option>
+          <option value="planned" ${existing?.work_status === 'planned' ? 'selected' : ''}>${t('sites.status.planned')}</option>
+          <option value="in_progress" ${!existing || existing.work_status === 'in_progress' ? 'selected' : ''}>${t('sites.filter.inProgress')}</option>
+          <option value="on_hold" ${existing?.work_status === 'on_hold' ? 'selected' : ''}>${t('sites.status.on_hold')}</option>
+          <option value="completed" ${existing?.work_status === 'completed' ? 'selected' : ''}>${t('sites.status.completed')}</option>
         </select>
       </div>
       <div class="form-field">
-        <label class="form-label">Progress (%)</label>
+        <label class="form-label">${t('sites.modal.progress')}</label>
         <input class="input" type="number" min="0" max="100" name="progress_percent" value="${existing?.progress_percent ?? 0}" />
       </div>
       <div class="form-field full-width">
-        <label class="form-label">Notes</label>
+        <label class="form-label">${t('common.notes')}</label>
         <textarea class="textarea" name="notes">${escapeHtml(existing?.notes || '')}</textarea>
       </div>
       ${renderCustomFieldInputs('work_sites', existing?.custom_data || {}, verticalCode)}
       <div class="form-actions">
-        <button type="button" class="btn btn-outline" id="site-cancel-btn">Cancel</button>
-        <button type="submit" class="btn btn-primary">${isEdit ? 'Save Changes' : 'Create Site'}</button>
+        <button type="button" class="btn btn-outline" id="site-cancel-btn">${t('common.cancel')}</button>
+        <button type="submit" class="btn btn-primary">${isEdit ? t('common.saveChanges') : t('sites.modal.createBtn')}</button>
       </div>
     </form>
     `,
@@ -280,10 +274,10 @@ function openSiteModal(existing, leads, container) {
             ? await apiRequest(`/sites/${existing.id}`, { method: 'PATCH', body: payload })
             : await apiRequest('/sites', { method: 'POST', body: payload });
           closeModal();
-          notifySaveBackup(isEdit ? 'Work site updated' : 'Work site created', res);
+          notifySaveBackup(isEdit ? t('sites.toast.updated') : t('sites.toast.created'), res);
           await renderSites(container);
         } catch (err) {
-          showToast('Save Failed', err.message, true);
+          showToast(t('common.saveFailed'), err.message, true);
         }
       });
     }

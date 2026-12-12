@@ -1,64 +1,65 @@
 import { apiRequest, escapeHtml, formatCurrency, formatNumber, formatVertical, formatDateTime } from '../config.js';
+import { t } from '../i18n.js';
 import { state } from '../state.js';
 
 export async function renderDashboard(container, onNavigate) {
   const data = await apiRequest(`/dashboard?vertical=${state.vertical}`);
   const { inventory, accounts, employees, leadsVisits, sites, upcomingVisits, backupHealth } = data;
 
-  const netPosLabel = accounts.netPosition >= 0 ? 'Net Positive Cashflow Due' : 'Net Payable Outflow Due';
+  const netPosLabel = accounts.netPosition >= 0 ? t('dash.netPositive') : t('dash.netOutflow');
 
   container.innerHTML = `
     <!-- Top KPIs -->
     <div class="kpi-grid">
       <div class="kpi-card kpi-highlight">
-        <div class="kpi-label">Receivables Due (لینے ہیں)</div>
+        <div class="kpi-label">${t('dash.receivablesDue')}</div>
         <div class="kpi-value">${formatCurrency(accounts.receivablesDue)}</div>
-        <div class="kpi-meta">${accounts.receivablesOpenCount} open client accounts • Settled: ${formatCurrency(accounts.receivablesSettled)}</div>
+        <div class="kpi-meta">${t('dash.receivablesMeta', { openCount: accounts.receivablesOpenCount, settled: formatCurrency(accounts.receivablesSettled) })}</div>
       </div>
 
       <div class="kpi-card">
-        <div class="kpi-label">Payables Due (دینے ہیں)</div>
+        <div class="kpi-label">${t('dash.payablesDue')}</div>
         <div class="kpi-value">${formatCurrency(accounts.payablesDue)}</div>
-        <div class="kpi-meta">${accounts.payablesOpenCount} open supplier bills • ${netPosLabel}: ${formatCurrency(Math.abs(accounts.netPosition))}</div>
+        <div class="kpi-meta">${t('dash.payablesMeta', { openCount: accounts.payablesOpenCount, netLabel: netPosLabel, netAmount: formatCurrency(Math.abs(accounts.netPosition)) })}</div>
       </div>
 
       <div class="kpi-card">
-        <div class="kpi-label">Available Stock Value (مال پڑا ہے)</div>
+        <div class="kpi-label">${t('dash.stockValue')}</div>
         <div class="kpi-value">${formatCurrency(inventory.totalStockValue)}</div>
-        <div class="kpi-meta">${inventory.totalItems} SKUs • In: ${formatNumber(inventory.totalStockIn)} • Used: ${formatNumber(inventory.totalStockOut)}</div>
+        <div class="kpi-meta">${t('dash.stockMeta', { items: inventory.totalItems, inQty: formatNumber(inventory.totalStockIn), outQty: formatNumber(inventory.totalStockOut) })}</div>
       </div>
 
       <div class="kpi-card">
-        <div class="kpi-label">Active Work Sites</div>
-        <div class="kpi-value">${sites.activeSitesCount} Active</div>
-        <div class="kpi-meta">${sites.plannedCount} planned • ${sites.completedCount} completed • Avg ${sites.avgProgress}%</div>
+        <div class="kpi-label">${t('dash.activeSites')}</div>
+        <div class="kpi-value">${t('dash.activeSitesValue', { count: sites.activeSitesCount })}</div>
+        <div class="kpi-meta">${t('dash.activeSitesMeta', { planned: sites.plannedCount, completed: sites.completedCount, avg: sites.avgProgress })}</div>
       </div>
     </div>
 
     <!-- Second Row KPIs: Leads, Visits & Employees -->
     <div class="kpi-grid">
       <div class="kpi-card">
-        <div class="kpi-label">Calls &amp; Contact Status</div>
+        <div class="kpi-label">${t('dash.callsStatus')}</div>
         <div class="kpi-value">${leadsVisits.contactedCount} / ${leadsVisits.totalLeads}</div>
-        <div class="kpi-meta">${leadsVisits.notContactedCount} Not Contacted yet</div>
+        <div class="kpi-meta">${t('dash.callsMeta', { count: leadsVisits.notContactedCount })}</div>
       </div>
 
       <div class="kpi-card">
-        <div class="kpi-label">Site Visits Pipeline</div>
-        <div class="kpi-value">${leadsVisits.pendingVisitCount} Pending</div>
-        <div class="kpi-meta">${leadsVisits.visitedCount} Visited • ${leadsVisits.okCount} OK • ${leadsVisits.notOkCount} Not OK • ${leadsVisits.followUpCount} Follow-up</div>
+        <div class="kpi-label">${t('dash.visitsPipeline')}</div>
+        <div class="kpi-value">${t('dash.visitsValue', { count: leadsVisits.pendingVisitCount })}</div>
+        <div class="kpi-meta">${t('dash.visitsMeta', { visited: leadsVisits.visitedCount, ok: leadsVisits.okCount, notOk: leadsVisits.notOkCount, followUp: leadsVisits.followUpCount })}</div>
       </div>
 
       <div class="kpi-card">
-        <div class="kpi-label">Employee Net Balances</div>
+        <div class="kpi-label">${t('dash.empNetBalances')}</div>
         <div class="kpi-value">${formatCurrency(employees.netBalance)}</div>
-        <div class="kpi-meta">Taken: ${formatCurrency(employees.totalTaken)} • Given: ${formatCurrency(employees.totalGiven)}</div>
+        <div class="kpi-meta">${t('dash.empMeta', { taken: formatCurrency(employees.totalTaken), given: formatCurrency(employees.totalGiven) })}</div>
       </div>
 
       <div class="kpi-card">
-        <div class="kpi-label">Zero Data Loss Backup Shield</div>
-        <div class="kpi-value">${backupHealth?.totalSnapshots ?? 0} Snapshots</div>
-        <div class="kpi-meta">Daily: ${backupHealth?.lastDailyBackup ? formatDateTime(backupHealth.lastDailyBackup.createdAt) : 'Active'}</div>
+        <div class="kpi-label">${t('dash.backupShield')}</div>
+        <div class="kpi-value">${t('dash.snapshotsValue', { count: backupHealth?.totalSnapshots ?? 0 })}</div>
+        <div class="kpi-meta">${t('dash.backupMeta', { time: backupHealth?.lastDailyBackup ? formatDateTime(backupHealth.lastDailyBackup.createdAt) : t('common.active') })}</div>
       </div>
     </div>
 
@@ -67,23 +68,23 @@ export async function renderDashboard(container, onNavigate) {
       <section class="card">
         <div class="card-header">
           <div>
-            <h2 class="card-title">Low Stock Alerts (کم مال)</h2>
-            <p class="card-subtitle">Items at or below reorder threshold</p>
+            <h2 class="card-title">${t('dash.lowStockTitle')}</h2>
+            <p class="card-subtitle">${t('dash.lowStockSubtitle')}</p>
           </div>
-          <button class="btn btn-outline btn-sm" data-goto="inventory">Open Inventory</button>
+          <button class="btn btn-outline btn-sm" data-goto="inventory">${t('dash.openInventory')}</button>
         </div>
         ${
           inventory.lowStockItems.length === 0
-            ? `<div class="empty-state">All inventory items are comfortably above reorder levels.</div>`
+            ? `<div class="empty-state">${t('dash.lowStockEmpty')}</div>`
             : `
               <div class="table-wrap">
                 <table>
                   <thead>
                     <tr>
-                      <th>Item</th>
-                      <th>Vertical</th>
-                      <th>Available</th>
-                      <th>Reorder Level</th>
+                      <th>${t('dash.th.item')}</th>
+                      <th>${t('dash.th.vertical')}</th>
+                      <th>${t('dash.th.available')}</th>
+                      <th>${t('dash.th.reorderLevel')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -93,7 +94,7 @@ export async function renderDashboard(container, onNavigate) {
                         <tr>
                           <td>
                             <div class="cell-main">${escapeHtml(item.item_name)}</div>
-                            <div class="cell-sub">${escapeHtml(item.sku || 'No SKU')}</div>
+                            <div class="cell-sub">${escapeHtml(item.sku || t('common.noSku'))}</div>
                           </td>
                           <td><span class="badge badge-outline">${formatVertical(item.vertical_code)}</span></td>
                           <td><span class="badge badge-alert">${formatNumber(item.available_qty)} ${escapeHtml(item.unit)}</span></td>
@@ -112,23 +113,23 @@ export async function renderDashboard(container, onNavigate) {
       <section class="card">
         <div class="card-header">
           <div>
-            <h2 class="card-title">Pending Site Visits</h2>
-            <p class="card-subtitle">Leads waiting for field survey or visit</p>
+            <h2 class="card-title">${t('dash.pendingVisitsTitle')}</h2>
+            <p class="card-subtitle">${t('dash.pendingVisitsSubtitle')}</p>
           </div>
-          <button class="btn btn-outline btn-sm" data-goto="leads-visits">Manage Visits</button>
+          <button class="btn btn-outline btn-sm" data-goto="leads-visits">${t('dash.manageVisits')}</button>
         </div>
         ${
           upcomingVisits.length === 0
-            ? `<div class="empty-state">No pending visits right now.</div>`
+            ? `<div class="empty-state">${t('dash.pendingVisitsEmpty')}</div>`
             : `
               <div class="table-wrap">
                 <table>
                   <thead>
                     <tr>
-                      <th>Client / Number</th>
-                      <th>Area</th>
-                      <th>Scheduled</th>
-                      <th>Assignee</th>
+                      <th>${t('dash.th.clientNumber')}</th>
+                      <th>${t('dash.th.area')}</th>
+                      <th>${t('dash.th.scheduled')}</th>
+                      <th>${t('dash.th.assignee')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -141,8 +142,8 @@ export async function renderDashboard(container, onNavigate) {
                             <div class="cell-sub">${escapeHtml(v.phone_number)}</div>
                           </td>
                           <td>${escapeHtml(v.location_area || '—')}</td>
-                          <td>${escapeHtml(v.visit_scheduled_date || 'Unscheduled')}</td>
-                          <td>${escapeHtml(v.assigned_employee_name || 'Unassigned')}</td>
+                          <td>${escapeHtml(v.visit_scheduled_date || t('common.unscheduled'))}</td>
+                          <td>${escapeHtml(v.assigned_employee_name || t('common.unassigned'))}</td>
                         </tr>
                       `
                       )
@@ -158,24 +159,24 @@ export async function renderDashboard(container, onNavigate) {
     <section class="card">
       <div class="card-header">
         <div>
-          <h2 class="card-title">Running &amp; Planned Work Sites</h2>
-          <p class="card-subtitle">Live execution progress across Tensile Shades &amp; Landscaping</p>
+          <h2 class="card-title">${t('dash.runningSitesTitle')}</h2>
+          <p class="card-subtitle">${t('dash.runningSitesSubtitle')}</p>
         </div>
-        <button class="btn btn-outline btn-sm" data-goto="sites">View All Sites</button>
+        <button class="btn btn-outline btn-sm" data-goto="sites">${t('dash.viewAllSites')}</button>
       </div>
       ${
         sites.activeSites.length === 0
-          ? `<div class="empty-state">No active or planned sites match this vertical filter.</div>`
+          ? `<div class="empty-state">${t('dash.runningSitesEmpty')}</div>`
           : `
             <div class="table-wrap">
               <table>
                 <thead>
                   <tr>
-                    <th>Site Name</th>
-                    <th>Client &amp; Location</th>
-                    <th>Vertical</th>
-                    <th>Status</th>
-                    <th style="width:200px;">Progress</th>
+                    <th>${t('dash.th.siteName')}</th>
+                    <th>${t('dash.th.clientLocation')}</th>
+                    <th>${t('dash.th.vertical')}</th>
+                    <th>${t('dash.th.status')}</th>
+                    <th style="width:200px;">${t('dash.th.progress')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -189,9 +190,9 @@ export async function renderDashboard(container, onNavigate) {
                           <div class="cell-sub">${escapeHtml(s.location_address)}</div>
                         </td>
                         <td><span class="badge badge-outline">${formatVertical(s.vertical_code)}</span></td>
-                        <td><span class="badge badge-soft">${escapeHtml(s.work_status.replace('_', ' '))}</span></td>
+                        <td><span class="badge badge-soft">${escapeHtml(t(`sites.status.${s.work_status}`))}</span></td>
                         <td>
-                          <div class="cell-sub" style="margin-top:0;">${s.progress_percent}% complete</div>
+                          <div class="cell-sub" style="margin-top:0;">${t('dash.pctComplete', { pct: s.progress_percent })}</div>
                           <div class="progress-track"><div class="progress-fill" style="width:${s.progress_percent}%"></div></div>
                         </td>
                       </tr>

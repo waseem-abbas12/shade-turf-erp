@@ -1,17 +1,16 @@
 import { apiRequest, escapeHtml, formatVertical } from '../config.js';
+import { t } from '../i18n.js';
 import { state, loadSchemaAndHealth, confirmAction, notifySaveBackup, showToast, triggerRefresh } from '../state.js';
 
-const ENTITY_OPTIONS = [
-  { value: 'leads_visits', label: 'Leads & Visits' },
-  { value: 'work_sites', label: 'Active Work Sites' },
-  { value: 'inventory_items', label: 'Inventory Items' },
-  { value: 'account_entries', label: 'Receivables & Payables' },
-  { value: 'employees', label: 'Employees' },
-];
+const ENTITY_KEYS = ['leads_visits', 'work_sites', 'inventory_items', 'account_entries', 'employees'];
 
 export async function renderCustomizer(container, onModulesChanged) {
   await loadSchemaAndHealth();
   const { fields, statuses, modules } = state.schema;
+
+  const entityOptionsHtml = ENTITY_KEYS
+    .map((key) => `<option value="${key}">${escapeHtml(t(`cust.entity.${key}`))}</option>`)
+    .join('');
 
   container.innerHTML = `
     <div class="two-col-grid">
@@ -19,53 +18,53 @@ export async function renderCustomizer(container, onModulesChanged) {
       <section class="card">
         <div class="card-header">
           <div>
-            <h2 class="card-title">Add Custom Field</h2>
-            <p class="card-subtitle">Dynamically add new inputs to any module without editing code</p>
+            <h2 class="card-title">${t('cust.field.title')}</h2>
+            <p class="card-subtitle">${t('cust.field.subtitle')}</p>
           </div>
         </div>
         <form id="custom-field-form" class="form-grid">
           <div class="form-field">
-            <label class="form-label">Target Module *</label>
+            <label class="form-label">${t('cust.field.targetModuleReq')}</label>
             <select class="select" name="target_entity" required>
-              ${ENTITY_OPTIONS.map((o) => `<option value="${o.value}">${o.label}</option>`).join('')}
+              ${entityOptionsHtml}
             </select>
           </div>
           <div class="form-field">
-            <label class="form-label">Vertical Scope</label>
+            <label class="form-label">${t('cust.field.verticalScope')}</label>
             <select class="select" name="vertical_code">
-              <option value="all">Both Verticals</option>
-              <option value="tensile_shades">Tensile Shades Only</option>
-              <option value="landscaping">Landscaping Only</option>
+              <option value="all">${t('common.bothVerticals')}</option>
+              <option value="tensile_shades">${t('cust.field.tensileOnly')}</option>
+              <option value="landscaping">${t('cust.field.landscapingOnly')}</option>
             </select>
           </div>
           <div class="form-field">
-            <label class="form-label">Field Label *</label>
-            <input class="input" name="field_label" required placeholder="e.g., Fabric Color, Soil Type" />
+            <label class="form-label">${t('cust.field.labelReq')}</label>
+            <input class="input" name="field_label" required placeholder="${escapeHtml(t('cust.field.labelPh'))}" />
           </div>
           <div class="form-field">
-            <label class="form-label">Field Type *</label>
+            <label class="form-label">${t('cust.field.typeReq')}</label>
             <select class="select" name="field_type" id="cf-type-select" required>
-              <option value="text">Text</option>
-              <option value="number">Number</option>
-              <option value="currency">Currency (PKR)</option>
-              <option value="date">Date</option>
-              <option value="select">Dropdown Select</option>
-              <option value="checkbox">Checkbox (Yes/No)</option>
-              <option value="textarea">Long Text / Notes</option>
+              <option value="text">${t('cust.field.typeText')}</option>
+              <option value="number">${t('cust.field.typeNumber')}</option>
+              <option value="currency">${t('cust.field.typeCurrency')}</option>
+              <option value="date">${t('cust.field.typeDate')}</option>
+              <option value="select">${t('cust.field.typeSelect')}</option>
+              <option value="checkbox">${t('cust.field.typeCheckbox')}</option>
+              <option value="textarea">${t('cust.field.typeTextarea')}</option>
             </select>
           </div>
           <div class="form-field full-width" id="cf-options-wrap" style="display:none;">
-            <label class="form-label">Dropdown Options (comma separated)</label>
-            <input class="input" name="options" placeholder="e.g., White, Cream, Grey, Blue" />
+            <label class="form-label">${t('cust.field.optionsLabel')}</label>
+            <input class="input" name="options" placeholder="${escapeHtml(t('cust.field.optionsPh'))}" />
           </div>
           <div class="form-field full-width">
             <label class="checkbox-row">
               <input type="checkbox" name="is_required" />
-              <span>Required field in forms</span>
+              <span>${t('cust.field.requiredCheck')}</span>
             </label>
           </div>
           <div class="form-actions">
-            <button type="submit" class="btn btn-primary">+ Add Field</button>
+            <button type="submit" class="btn btn-primary">${t('cust.field.submit')}</button>
           </div>
         </form>
       </section>
@@ -74,30 +73,30 @@ export async function renderCustomizer(container, onModulesChanged) {
       <section class="card">
         <div class="card-header">
           <div>
-            <h2 class="card-title">Add Custom Status Tag</h2>
-            <p class="card-subtitle">Define custom status labels for your workflow</p>
+            <h2 class="card-title">${t('cust.status.title')}</h2>
+            <p class="card-subtitle">${t('cust.status.subtitle')}</p>
           </div>
         </div>
         <form id="custom-status-form" class="form-grid">
           <div class="form-field">
-            <label class="form-label">Target Module *</label>
+            <label class="form-label">${t('cust.field.targetModuleReq')}</label>
             <select class="select" name="target_entity" required>
-              ${ENTITY_OPTIONS.map((o) => `<option value="${o.value}">${o.label}</option>`).join('')}
+              ${entityOptionsHtml}
             </select>
           </div>
           <div class="form-field">
-            <label class="form-label">Badge Style</label>
+            <label class="form-label">${t('cust.status.badgeStyle')}</label>
             <select class="select" name="color_token">
-              <option value="primary">Primary Cobalt</option>
-              <option value="secondary">Secondary Outline</option>
+              <option value="primary">${t('cust.status.stylePrimary')}</option>
+              <option value="secondary">${t('cust.status.styleSecondary')}</option>
             </select>
           </div>
           <div class="form-field full-width">
-            <label class="form-label">Status Label *</label>
-            <input class="input" name="status_label" required placeholder="e.g., Waiting Client Approval, Fabrication Ready" />
+            <label class="form-label">${t('cust.status.labelReq')}</label>
+            <input class="input" name="status_label" required placeholder="${escapeHtml(t('cust.status.labelPh'))}" />
           </div>
           <div class="form-actions">
-            <button type="submit" class="btn btn-primary">+ Add Status</button>
+            <button type="submit" class="btn btn-primary">${t('cust.status.submit')}</button>
           </div>
         </form>
       </section>
@@ -107,33 +106,33 @@ export async function renderCustomizer(container, onModulesChanged) {
     <section class="card">
       <div class="card-header">
         <div>
-          <h2 class="card-title">Create Custom Functional Module / Block</h2>
-          <p class="card-subtitle">Appears instantly in the left sidebar with its own records and interactive checklist</p>
+          <h2 class="card-title">${t('cust.mod.title')}</h2>
+          <p class="card-subtitle">${t('cust.mod.subtitle')}</p>
         </div>
       </div>
       <form id="custom-module-form" class="form-grid">
         <div class="form-field">
-          <label class="form-label">Module Name *</label>
-          <input class="input" name="module_name" required placeholder="e.g., Site Safety Checklists, Warranty Claims" />
+          <label class="form-label">${t('cust.mod.nameReq')}</label>
+          <input class="input" name="module_name" required placeholder="${escapeHtml(t('cust.mod.namePh'))}" />
         </div>
         <div class="form-field">
-          <label class="form-label">Vertical Scope</label>
+          <label class="form-label">${t('cust.field.verticalScope')}</label>
           <select class="select" name="vertical_code">
-            <option value="all">Both Verticals</option>
-            <option value="tensile_shades">Tensile Shades</option>
-            <option value="landscaping">Landscaping</option>
+            <option value="all">${t('common.bothVerticals')}</option>
+            <option value="tensile_shades">${t('vertical.tensile_shades')}</option>
+            <option value="landscaping">${t('vertical.landscaping')}</option>
           </select>
         </div>
         <div class="form-field full-width">
-          <label class="form-label">Description</label>
-          <input class="input" name="description" placeholder="Short description of what this module tracks" />
+          <label class="form-label">${t('cust.mod.description')}</label>
+          <input class="input" name="description" placeholder="${escapeHtml(t('cust.mod.descriptionPh'))}" />
         </div>
         <div class="form-field full-width">
-          <label class="form-label">Default Checklist Items (one per line)</label>
-          <textarea class="textarea" name="checklist_template" placeholder="Site Measurements Verified&#10;Safety Gear Checked&#10;Client Sign-Off Captured"></textarea>
+          <label class="form-label">${t('cust.mod.checklistLabel')}</label>
+          <textarea class="textarea" name="checklist_template" placeholder="${escapeHtml(t('cust.mod.checklistPh'))}"></textarea>
         </div>
         <div class="form-actions">
-          <button type="submit" class="btn btn-primary">+ Create Custom Module</button>
+          <button type="submit" class="btn btn-primary">${t('cust.mod.submit')}</button>
         </div>
       </form>
     </section>
@@ -142,11 +141,11 @@ export async function renderCustomizer(container, onModulesChanged) {
     <div class="three-col-grid">
       <section class="card">
         <div class="card-header">
-          <h3 class="card-title">Active Custom Fields (${fields.length})</h3>
+          <h3 class="card-title">${t('cust.dir.fields', { count: fields.length })}</h3>
         </div>
         ${
           fields.length === 0
-            ? `<div class="empty-state">No custom fields yet.</div>`
+            ? `<div class="empty-state">${t('cust.dir.fieldsEmpty')}</div>`
             : `
               <div class="stack-list">
                 ${fields
@@ -155,9 +154,9 @@ export async function renderCustomizer(container, onModulesChanged) {
                     <div class="list-item">
                       <div>
                         <div class="cell-main">${escapeHtml(f.field_label)}</div>
-                        <div class="cell-sub">${escapeHtml(f.target_entity)} • ${escapeHtml(f.field_type)} • ${formatVertical(f.vertical_code)}</div>
+                        <div class="cell-sub">${escapeHtml(t(`cust.entity.${f.target_entity}`))} • ${escapeHtml(f.field_type)} • ${formatVertical(f.vertical_code)}</div>
                       </div>
-                      <button class="btn btn-danger-outline btn-sm" data-del-field="${f.id}">Remove</button>
+                      <button class="btn btn-danger-outline btn-sm" data-del-field="${f.id}">${t('common.remove')}</button>
                     </div>
                   `
                   )
@@ -169,11 +168,11 @@ export async function renderCustomizer(container, onModulesChanged) {
 
       <section class="card">
         <div class="card-header">
-          <h3 class="card-title">Custom Statuses (${statuses.length})</h3>
+          <h3 class="card-title">${t('cust.dir.statuses', { count: statuses.length })}</h3>
         </div>
         ${
           statuses.length === 0
-            ? `<div class="empty-state">No custom statuses yet.</div>`
+            ? `<div class="empty-state">${t('cust.dir.statusesEmpty')}</div>`
             : `
               <div class="stack-list">
                 ${statuses
@@ -182,9 +181,9 @@ export async function renderCustomizer(container, onModulesChanged) {
                     <div class="list-item">
                       <div>
                         <div class="cell-main">${escapeHtml(s.status_label)}</div>
-                        <div class="cell-sub">${escapeHtml(s.target_entity)}</div>
+                        <div class="cell-sub">${escapeHtml(t(`cust.entity.${s.target_entity}`))}</div>
                       </div>
-                      <button class="btn btn-danger-outline btn-sm" data-del-status="${s.id}">Remove</button>
+                      <button class="btn btn-danger-outline btn-sm" data-del-status="${s.id}">${t('common.remove')}</button>
                     </div>
                   `
                   )
@@ -196,11 +195,11 @@ export async function renderCustomizer(container, onModulesChanged) {
 
       <section class="card">
         <div class="card-header">
-          <h3 class="card-title">Custom Modules (${modules.length})</h3>
+          <h3 class="card-title">${t('cust.dir.modules', { count: modules.length })}</h3>
         </div>
         ${
           modules.length === 0
-            ? `<div class="empty-state">No custom modules created yet.</div>`
+            ? `<div class="empty-state">${t('cust.dir.modulesEmpty')}</div>`
             : `
               <div class="stack-list">
                 ${modules
@@ -209,11 +208,11 @@ export async function renderCustomizer(container, onModulesChanged) {
                     <div class="list-item">
                       <div>
                         <div class="cell-main">${escapeHtml(m.module_name)}</div>
-                        <div class="cell-sub">${(m.checklist_template || []).length} checklist steps • ${m.is_active ? 'Visible' : 'Hidden'}</div>
+                        <div class="cell-sub">${t('cust.dir.stepsMeta', { count: (m.checklist_template || []).length, vis: m.is_active ? t('cust.dir.visible') : t('cust.dir.hidden') })}</div>
                       </div>
                       <div class="actions-cell">
-                        <button class="btn btn-outline btn-sm" data-toggle-mod="${escapeHtml(m.module_slug)}" data-active="${m.is_active ? '1' : '0'}">${m.is_active ? 'Hide' : 'Show'}</button>
-                        <button class="btn btn-danger-outline btn-sm" data-del-mod="${escapeHtml(m.module_slug)}">Delete</button>
+                        <button class="btn btn-outline btn-sm" data-toggle-mod="${escapeHtml(m.module_slug)}" data-active="${m.is_active ? '1' : '0'}">${m.is_active ? t('cust.dir.hide') : t('cust.dir.show')}</button>
+                        <button class="btn btn-danger-outline btn-sm" data-del-mod="${escapeHtml(m.module_slug)}">${t('common.delete')}</button>
                       </div>
                     </div>
                   `
@@ -226,14 +225,12 @@ export async function renderCustomizer(container, onModulesChanged) {
     </div>
   `;
 
-  // Toggle options field when type === select
   const typeSelect = container.querySelector('#cf-type-select');
   const optionsWrap = container.querySelector('#cf-options-wrap');
   typeSelect.addEventListener('change', () => {
     optionsWrap.style.display = typeSelect.value === 'select' ? 'flex' : 'none';
   });
 
-  // Create Field
   container.querySelector('#custom-field-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const form = e.target;
@@ -250,14 +247,13 @@ export async function renderCustomizer(container, onModulesChanged) {
           is_required: Boolean(form.elements.is_required?.checked),
         },
       });
-      notifySaveBackup('Custom field added', res);
+      notifySaveBackup(t('cust.toast.fieldAdded'), res);
       await renderCustomizer(container, onModulesChanged);
     } catch (err) {
-      showToast('Failed to Add Field', err.message, true);
+      showToast(t('cust.toast.fieldFailed'), err.message, true);
     }
   });
 
-  // Create Status
   container.querySelector('#custom-status-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const fd = new FormData(e.target);
@@ -270,14 +266,13 @@ export async function renderCustomizer(container, onModulesChanged) {
           color_token: fd.get('color_token'),
         },
       });
-      notifySaveBackup('Custom status added', res);
+      notifySaveBackup(t('cust.toast.statusAdded'), res);
       await renderCustomizer(container, onModulesChanged);
     } catch (err) {
-      showToast('Failed to Add Status', err.message, true);
+      showToast(t('cust.toast.statusFailed'), err.message, true);
     }
   });
 
-  // Create Module
   container.querySelector('#custom-module-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const fd = new FormData(e.target);
@@ -291,46 +286,43 @@ export async function renderCustomizer(container, onModulesChanged) {
           checklist_template: fd.get('checklist_template'),
         },
       });
-      notifySaveBackup('Custom module created', res);
+      notifySaveBackup(t('cust.toast.modCreated'), res);
       await loadSchemaAndHealth();
       if (typeof onModulesChanged === 'function') onModulesChanged();
       await renderCustomizer(container, onModulesChanged);
     } catch (err) {
-      showToast('Failed to Create Module', err.message, true);
+      showToast(t('cust.toast.modFailed'), err.message, true);
     }
   });
 
-  // Delete Field
   container.querySelectorAll('[data-del-field]').forEach((btn) => {
     btn.addEventListener('click', async () => {
       const id = Number(btn.getAttribute('data-del-field'));
-      const ok = await confirmAction('Remove Custom Field', 'Remove this custom field definition? Existing JSON values in records remain untouched.', 'Remove');
+      const ok = await confirmAction(t('cust.confirm.removeFieldTitle'), t('cust.confirm.removeFieldMsg'), t('common.remove'));
       if (!ok) return;
       try {
         const res = await apiRequest(`/customizer/fields/${id}`, { method: 'DELETE' });
-        notifySaveBackup('Custom field removed', res);
+        notifySaveBackup(t('cust.toast.fieldRemoved'), res);
         await renderCustomizer(container, onModulesChanged);
       } catch (err) {
-        showToast('Remove Failed', err.message, true);
+        showToast(t('cust.toast.removeFailed'), err.message, true);
       }
     });
   });
 
-  // Delete Status
   container.querySelectorAll('[data-del-status]').forEach((btn) => {
     btn.addEventListener('click', async () => {
       const id = Number(btn.getAttribute('data-del-status'));
       try {
         const res = await apiRequest(`/customizer/statuses/${id}`, { method: 'DELETE' });
-        notifySaveBackup('Custom status removed', res);
+        notifySaveBackup(t('cust.toast.statusRemoved'), res);
         await renderCustomizer(container, onModulesChanged);
       } catch (err) {
-        showToast('Remove Failed', err.message, true);
+        showToast(t('cust.toast.removeFailed'), err.message, true);
       }
     });
   });
 
-  // Toggle Module Visibility
   container.querySelectorAll('[data-toggle-mod]').forEach((btn) => {
     btn.addEventListener('click', async () => {
       const slug = btn.getAttribute('data-toggle-mod');
@@ -340,30 +332,29 @@ export async function renderCustomizer(container, onModulesChanged) {
           method: 'PATCH',
           body: { is_active: !currentlyActive },
         });
-        notifySaveBackup('Module visibility updated', res);
+        notifySaveBackup(t('cust.toast.modVisUpdated'), res);
         await loadSchemaAndHealth();
         if (typeof onModulesChanged === 'function') onModulesChanged();
         await renderCustomizer(container, onModulesChanged);
       } catch (err) {
-        showToast('Update Failed', err.message, true);
+        showToast(t('common.updateFailed'), err.message, true);
       }
     });
   });
 
-  // Delete Module
   container.querySelectorAll('[data-del-mod]').forEach((btn) => {
     btn.addEventListener('click', async () => {
       const slug = btn.getAttribute('data-del-mod');
-      const ok = await confirmAction('Delete Custom Module', `Delete "${slug}" and all its records?`, 'Delete');
+      const ok = await confirmAction(t('cust.confirm.delModTitle'), t('cust.confirm.delModMsg', { slug }), t('common.delete'));
       if (!ok) return;
       try {
         const res = await apiRequest(`/customizer/modules/${encodeURIComponent(slug)}`, { method: 'DELETE' });
-        notifySaveBackup('Custom module deleted', res);
+        notifySaveBackup(t('cust.toast.modDeleted'), res);
         await loadSchemaAndHealth();
         if (typeof onModulesChanged === 'function') onModulesChanged();
         await triggerRefresh();
       } catch (err) {
-        showToast('Delete Failed', err.message, true);
+        showToast(t('common.deleteFailed'), err.message, true);
       }
     });
   });

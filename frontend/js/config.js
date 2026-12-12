@@ -1,13 +1,12 @@
+import { t } from './i18n.js';
+
 export const API_BASE = '/api';
 
-export const VERTICAL_LABELS = {
-  all: 'All Verticals',
-  tensile_shades: 'Tensile Shades',
-  landscaping: 'Landscaping',
-};
-
 export function formatVertical(code) {
-  return VERTICAL_LABELS[code] || code || '—';
+  if (code === 'all') return t('vertical.all');
+  if (code === 'tensile_shades') return t('vertical.tensile_shades');
+  if (code === 'landscaping') return t('vertical.landscaping');
+  return code || '—';
 }
 
 export function formatCurrency(amount) {

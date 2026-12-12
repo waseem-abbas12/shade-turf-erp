@@ -1,8 +1,10 @@
-import { VERTICAL_LABELS } from './config.js';
+import { formatVertical } from './config.js';
+import { initLanguage, setLang, applyStaticTranslations, t } from './i18n.js';
 import {
   state,
   loadSchemaAndHealth,
   registerRefreshHandler,
+  updateBackupIndicators,
   closeModal,
   showToast,
 } from './state.js';
@@ -16,39 +18,15 @@ import { renderEmployees } from './modules/employees.js';
 import { renderCustomizer } from './modules/customizer.js';
 import { renderBackups } from './modules/backups.js';
 
-const VIEW_META = {
-  dashboard: {
-    title: 'Dashboard Overview',
-    subtitle: 'Live business pulse across stock, cashflow, staff, leads & active sites',
-  },
-  'leads-visits': {
-    title: 'Leads, Calls & Site Visits',
-    subtitle: 'Track contacted vs uncontacted numbers, pending visits, and OK/Not OK outcomes',
-  },
-  sites: {
-    title: 'Active Work Sites',
-    subtitle: 'Monitor running Tensile Shades & Landscaping installations and completion progress',
-  },
-  inventory: {
-    title: 'Inventory & Stock Control',
-    subtitle: 'Stock In (مال آیا), Stock Used (استعمال ہوا), Available Stock (مال پڑا ہے) & low-stock alerts',
-  },
-  accounts: {
-    title: 'Receivables & Payables',
-    subtitle: 'Clients to receive from (لینے ہیں) & suppliers to pay (دینے ہیں) with partial settlements',
-  },
-  employees: {
-    title: 'Employees & Salary Ledger',
-    subtitle: 'Agreed monthly salary, advances taken (لیا), payments given (دیا) & net balances',
-  },
-  customizer: {
-    title: 'System Customizer',
-    subtitle: 'Add custom fields, custom statuses, and custom checklist modules anytime',
-  },
-  backups: {
-    title: 'Backup & Full Restore Center',
-    subtitle: 'Instant save-triggered snapshots, daily automated backups & one-click safe restore',
-  },
+const VIEW_KEY_MAP = {
+  dashboard: 'view.dashboard',
+  'leads-visits': 'view.leads',
+  sites: 'view.sites',
+  inventory: 'view.inventory',
+  accounts: 'view.accounts',
+  employees: 'view.employees',
+  customizer: 'view.customizer',
+  backups: 'view.backups',
 };
 
 function updateHeaderAndNav() {
@@ -57,12 +35,12 @@ function updateHeaderAndNav() {
 
   if (state.activeView === 'custom-module') {
     const mod = (state.schema.modules || []).find((m) => m.module_slug === state.activeCustomModuleSlug);
-    titleEl.textContent = mod ? mod.module_name : 'Custom Module';
-    subtitleEl.textContent = mod?.description || `Custom workspace • ${VERTICAL_LABELS[state.vertical]}`;
+    titleEl.textContent = mod ? mod.module_name : t('view.customModule.defaultTitle');
+    subtitleEl.textContent = mod?.description || `${t('view.customModule.defaultSubtitle')} • ${formatVertical(state.vertical)}`;
   } else {
-    const meta = VIEW_META[state.activeView] || VIEW_META.dashboard;
-    titleEl.textContent = meta.title;
-    subtitleEl.textContent = `${meta.subtitle} • Filter: ${VERTICAL_LABELS[state.vertical]}`;
+    const prefix = VIEW_KEY_MAP[state.activeView] || VIEW_KEY_MAP.dashboard;
+    titleEl.textContent = t(`${prefix}.title`);
+    subtitleEl.textContent = `${t(`${prefix}.subtitle`)} • ${t('filter.label')}: ${formatVertical(state.vertical)}`;
   }
 
   document.querySelectorAll('.nav-item[data-view]').forEach((btn) => {
@@ -75,7 +53,7 @@ function updateHeaderAndNav() {
 async function renderCurrentView() {
   const container = document.getElementById('main-content');
   updateHeaderAndNav();
-  container.innerHTML = '<div class="loading-box">Loading...</div>';
+  container.innerHTML = `<div class="loading-box">${t('common.loadingShort')}</div>`;
 
   try {
     switch (state.activeView) {
@@ -110,8 +88,8 @@ async function renderCurrentView() {
         await renderDashboard(container, (view) => navigateTo(view));
     }
   } catch (err) {
-    container.innerHTML = `<div class="empty-state">Error loading view: ${err.message}</div>`;
-    showToast('Load Error', err.message, true);
+    container.innerHTML = `<div class="empty-state">${t('common.errorLoading', { error: err.message })}</div>`;
+    showToast(t('common.loadError'), err.message, true);
   }
 }
 
@@ -142,6 +120,16 @@ function bindGlobalEvents() {
     });
   });
 
+  // Language switcher (English / اردو / Roman Urdu)
+  document.querySelectorAll('#lang-switcher .switcher-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const lang = btn.getAttribute('data-lang');
+      setLang(lang);
+      updateBackupIndicators();
+      await renderCurrentView();
+    });
+  });
+
   // Backup header pill
   document.getElementById('header-backup-pill')?.addEventListener('click', () => {
     navigateTo('backups');
@@ -167,12 +155,14 @@ function bindGlobalEvents() {
 }
 
 async function bootstrap() {
+  initLanguage();
+  applyStaticTranslations();
   registerRefreshHandler(renderCurrentView);
   bindGlobalEvents();
   try {
     await loadSchemaAndHealth();
   } catch (err) {
-    showToast('Startup Warning', err.message, true);
+    showToast(t('common.startupWarning'), err.message, true);
   }
   await renderCurrentView();
 }

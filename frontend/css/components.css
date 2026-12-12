@@ -503,3 +503,14 @@ tbody tr:last-child td {
     grid-template-columns: 1fr;
   }
 }
+
+/* RTL Support for Tables & Toasts */
+html[dir="rtl"] th,
+html[dir="rtl"] td {
+  text-align: right;
+}
+
+html[dir="rtl"] .toast-stack {
+  right: auto;
+  left: 20px;
+}

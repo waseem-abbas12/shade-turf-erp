@@ -1,6 +1,8 @@
 import { apiRequest, formatDateTime } from './config.js';
+import { t } from './i18n.js';
 
 export const state = {
+  lang: 'en',
   activeView: 'dashboard',
   activeCustomModuleSlug: null,
   vertical: 'all',
@@ -42,20 +44,20 @@ export function updateBackupIndicators(latestBackup = null) {
   const health = state.backupHealth;
 
   if (latestBackup && pillText) {
-    pillText.textContent = `Saved • ${latestBackup.dbFilename || 'Snapshot OK'}`;
+    pillText.textContent = t('header.backupSaved', { file: latestBackup.dbFilename || 'OK' });
   } else if (health && pillText) {
     const count = health.totalSnapshots ?? 0;
-    pillText.textContent = `Auto-Backup Active (${count})`;
+    pillText.textContent = t('header.backupActive', { count });
   }
 
   if (sidebarMeta && health) {
     const lastInstant = health.lastInstantBackup
       ? formatDateTime(health.lastInstantBackup.createdAt)
-      : 'Ready on save';
+      : t('shield.readyOnSave');
     const lastDaily = health.lastDailyBackup
       ? formatDateTime(health.lastDailyBackup.createdAt)
-      : 'Scheduled';
-    sidebarMeta.innerHTML = `Instant: ${lastInstant}<br>Daily: ${lastDaily}`;
+      : t('shield.scheduled');
+    sidebarMeta.innerHTML = `${t('shield.instant')}: ${lastInstant}<br>${t('shield.daily')}: ${lastDaily}`;
   }
 }
 
@@ -79,7 +81,7 @@ export function showToast(title, subtitle = '', isError = false) {
 export function notifySaveBackup(actionLabel, response) {
   if (response && response.backup) {
     updateBackupIndicators(response.backup);
-    showToast(actionLabel, `Instant backup saved: ${response.backup.dbFilename}`);
+    showToast(actionLabel, t('common.instantBackupSaved', { file: response.backup.dbFilename }));
   } else {
     showToast(actionLabel);
   }
@@ -106,15 +108,16 @@ export function closeModal() {
   bodyEl.innerHTML = '';
 }
 
-export function confirmAction(title, message, confirmLabel = 'Confirm') {
+export function confirmAction(title, message, confirmLabel = null) {
+  const finalLabel = confirmLabel || t('common.confirm');
   return new Promise((resolve) => {
     openModal(
       title,
       `
       <p style="margin:0 0 18px; color: var(--ink-body);">${message}</p>
       <div class="form-actions">
-        <button type="button" class="btn btn-outline" id="confirm-cancel-btn">Cancel</button>
-        <button type="button" class="btn btn-primary" id="confirm-ok-btn">${confirmLabel}</button>
+        <button type="button" class="btn btn-outline" id="confirm-cancel-btn">${t('common.cancel')}</button>
+        <button type="button" class="btn btn-primary" id="confirm-ok-btn">${finalLabel}</button>
       </div>
       `,
       (bodyEl) => {

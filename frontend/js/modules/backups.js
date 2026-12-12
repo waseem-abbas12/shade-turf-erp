@@ -1,4 +1,5 @@
 import { API_BASE, apiRequest, escapeHtml, formatBytes, formatDateTime } from '../config.js';
+import { t } from '../i18n.js';
 import { state, loadSchemaAndHealth, confirmAction, showToast, updateBackupIndicators } from '../state.js';
 
 export async function renderBackups(container, onRestored) {
@@ -10,24 +11,24 @@ export async function renderBackups(container, onRestored) {
   container.innerHTML = `
     <div class="kpi-grid">
       <div class="kpi-card kpi-highlight">
-        <div class="kpi-label">Auto-Backup Engine Status</div>
-        <div class="kpi-value">${health.schedulerActive ? 'ACTIVE' : 'READY'}</div>
-        <div class="kpi-meta">Save-triggered instant + 24h daily scheduler</div>
+        <div class="kpi-label">${t('bak.kpi.status')}</div>
+        <div class="kpi-value">${health.schedulerActive ? t('bak.kpi.active') : t('bak.kpi.ready')}</div>
+        <div class="kpi-meta">${t('bak.kpi.statusMeta')}</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Last Daily Backup</div>
-        <div class="kpi-value">${daily.length} Files</div>
-        <div class="kpi-meta">${health.lastDailyBackup ? formatDateTime(health.lastDailyBackup.createdAt) : 'Not run yet'}</div>
+        <div class="kpi-label">${t('bak.kpi.lastDaily')}</div>
+        <div class="kpi-value">${t('bak.kpi.filesCount', { count: daily.length })}</div>
+        <div class="kpi-meta">${health.lastDailyBackup ? formatDateTime(health.lastDailyBackup.createdAt) : t('bak.kpi.notRunYet')}</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Instant Save Snapshots</div>
-        <div class="kpi-value">${instant.length} Files</div>
-        <div class="kpi-meta">Retention: last ${health.retention?.instant || 100} saves</div>
+        <div class="kpi-label">${t('bak.kpi.instant')}</div>
+        <div class="kpi-value">${t('bak.kpi.filesCount', { count: instant.length })}</div>
+        <div class="kpi-meta">${t('bak.kpi.instantMeta', { limit: health.retention?.instant || 100 })}</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Total Backup Storage</div>
+        <div class="kpi-label">${t('bak.kpi.storage')}</div>
         <div class="kpi-value">${formatBytes(health.totalSizeBytes)}</div>
-        <div class="kpi-meta">${pre_restore.length} pre-restore safety snapshots</div>
+        <div class="kpi-meta">${t('bak.kpi.preRestoreMeta', { count: pre_restore.length })}</div>
       </div>
     </div>
 
@@ -36,26 +37,26 @@ export async function renderBackups(container, onRestored) {
       <section class="card">
         <div class="card-header">
           <div>
-            <h2 class="card-title">Manual Backup &amp; Export Controls</h2>
-            <p class="card-subtitle">Every save creates an instant backup automatically; you can also run or export anytime</p>
+            <h2 class="card-title">${t('bak.ctrl.title')}</h2>
+            <p class="card-subtitle">${t('bak.ctrl.subtitle')}</p>
           </div>
         </div>
         <div class="filter-group">
-          <button class="btn btn-primary" id="btn-run-backup-now">Run Daily + Instant Backup Now</button>
-          <a class="btn btn-outline" href="${API_BASE}/backups/export-json" download>Download Full JSON Export</a>
+          <button class="btn btn-primary" id="btn-run-backup-now">${t('bak.ctrl.runNow')}</button>
+          <a class="btn btn-outline" href="${API_BASE}/backups/export-json" download>${t('bak.ctrl.downloadJson')}</a>
         </div>
       </section>
 
       <section class="card">
         <div class="card-header">
           <div>
-            <h2 class="card-title">Restore From Uploaded File (.json or .db)</h2>
-            <p class="card-subtitle">A Pre-Restore Safety Snapshot is always taken automatically before restoring</p>
+            <h2 class="card-title">${t('bak.upload.title')}</h2>
+            <p class="card-subtitle">${t('bak.upload.subtitle')}</p>
           </div>
         </div>
         <form id="upload-restore-form" class="filter-group">
           <input class="input" style="max-width:300px;" type="file" id="restore-file-input" accept=".json,.db" required />
-          <button type="submit" class="btn btn-primary">Upload &amp; Restore</button>
+          <button type="submit" class="btn btn-primary">${t('bak.upload.submit')}</button>
         </form>
       </section>
     </div>
@@ -64,8 +65,8 @@ export async function renderBackups(container, onRestored) {
     <section class="card">
       <div class="card-header">
         <div>
-          <h2 class="card-title">Daily Automated Backups (backups/daily)</h2>
-          <p class="card-subtitle">Retained for ${health.retention?.daily || 60} days — includes SQLite .db and full JSON bundle</p>
+          <h2 class="card-title">${t('bak.daily.title')}</h2>
+          <p class="card-subtitle">${t('bak.daily.subtitle', { days: health.retention?.daily || 60 })}</p>
         </div>
       </div>
       ${renderBackupTable(daily, 'daily')}
@@ -75,8 +76,8 @@ export async function renderBackups(container, onRestored) {
     <section class="card">
       <div class="card-header">
         <div>
-          <h2 class="card-title">Instant Save-Triggered Backups (backups/instant)</h2>
-          <p class="card-subtitle">Auto-captured on every create, update, payment, stock movement, ledger post, and customizer change</p>
+          <h2 class="card-title">${t('bak.instant.title')}</h2>
+          <p class="card-subtitle">${t('bak.instant.subtitle')}</p>
         </div>
       </div>
       ${renderBackupTable(instant.slice(0, 30), 'instant')}
@@ -86,8 +87,8 @@ export async function renderBackups(container, onRestored) {
     <section class="card">
       <div class="card-header">
         <div>
-          <h2 class="card-title">Pre-Restore Safety Snapshots (backups/pre_restore)</h2>
-          <p class="card-subtitle">Automatically created right before any restore so nothing can ever be lost</p>
+          <h2 class="card-title">${t('bak.pre.title')}</h2>
+          <p class="card-subtitle">${t('bak.pre.subtitle')}</p>
         </div>
       </div>
       ${renderBackupTable(pre_restore, 'pre_restore')}
@@ -97,10 +98,10 @@ export async function renderBackups(container, onRestored) {
   container.querySelector('#btn-run-backup-now').addEventListener('click', async () => {
     try {
       await apiRequest('/backups/run', { method: 'POST', body: { mode: 'both' } });
-      showToast('Backup Completed', 'Fresh daily and instant snapshots created.');
+      showToast(t('bak.toast.completed'), t('bak.toast.completedSub'));
       await renderBackups(container, onRestored);
     } catch (err) {
-      showToast('Backup Failed', err.message, true);
+      showToast(t('bak.toast.failed'), err.message, true);
     }
   });
 
@@ -111,9 +112,9 @@ export async function renderBackups(container, onRestored) {
     if (!file) return;
 
     const ok = await confirmAction(
-      'Confirm Full Restore from File',
-      `Restore database and customizer state from "${escapeHtml(file.name)}"? A Pre-Restore Safety Snapshot will be created automatically first.`,
-      'Restore Now'
+      t('bak.confirm.uploadTitle'),
+      t('bak.confirm.uploadMsg', { name: escapeHtml(file.name) }),
+      t('bak.confirm.restoreNow')
     );
     if (!ok) return;
 
@@ -132,15 +133,15 @@ export async function renderBackups(container, onRestored) {
         const dbBase64 = btoa(binary);
         await apiRequest('/backups/restore', { method: 'POST', body: { dbBase64 } });
       } else {
-        throw new Error('Please choose a .json or .db backup file.');
+        throw new Error(t('bak.err.badFile'));
       }
 
       await loadSchemaAndHealth();
       if (typeof onRestored === 'function') onRestored();
-      showToast('Restore Completed', `All data restored cleanly from ${file.name}.`);
+      showToast(t('bak.toast.restoreCompleted'), t('bak.toast.restoreUploadSub', { name: file.name }));
       await renderBackups(container, onRestored);
     } catch (err) {
-      showToast('Restore Failed', err.message, true);
+      showToast(t('bak.toast.restoreFailed'), err.message, true);
     }
   });
 
@@ -149,9 +150,9 @@ export async function renderBackups(container, onRestored) {
       const type = btn.getAttribute('data-restore-type');
       const filename = btn.getAttribute('data-restore-file');
       const ok = await confirmAction(
-        'Confirm One-Click Full Restore',
-        `Restore full ERP/CRM state from <strong>${escapeHtml(type)}/${escapeHtml(filename)}</strong>? A Pre-Restore Safety Snapshot will be saved first.`,
-        'Restore Backup'
+        t('bak.confirm.oneClickTitle'),
+        t('bak.confirm.oneClickMsg', { type: escapeHtml(type), filename: escapeHtml(filename) }),
+        t('bak.confirm.restoreBackup')
       );
       if (!ok) return;
 
@@ -162,10 +163,10 @@ export async function renderBackups(container, onRestored) {
         });
         await loadSchemaAndHealth();
         if (typeof onRestored === 'function') onRestored();
-        showToast('Full Restore Complete', `Restored from ${type}/${filename}`);
+        showToast(t('bak.toast.fullRestoreTitle'), t('bak.toast.fullRestoreSub', { type, filename }));
         await renderBackups(container, onRestored);
       } catch (err) {
-        showToast('Restore Failed', err.message, true);
+        showToast(t('bak.toast.restoreFailed'), err.message, true);
       }
     });
   });
@@ -173,7 +174,7 @@ export async function renderBackups(container, onRestored) {
 
 function renderBackupTable(files, type) {
   if (!files || files.length === 0) {
-    return `<div class="empty-state">No backups in ${escapeHtml(type)} yet.</div>`;
+    return `<div class="empty-state">${t('bak.empty', { type: escapeHtml(type) })}</div>`;
   }
 
   return `
@@ -181,11 +182,11 @@ function renderBackupTable(files, type) {
       <table>
         <thead>
           <tr>
-            <th>Backup Filename</th>
-            <th>Format</th>
-            <th>Size</th>
-            <th>Created At</th>
-            <th>Actions</th>
+            <th>${t('bak.th.filename')}</th>
+            <th>${t('bak.th.format')}</th>
+            <th>${t('bak.th.size')}</th>
+            <th>${t('bak.th.createdAt')}</th>
+            <th>${t('common.actions')}</th>
           </tr>
         </thead>
         <tbody>
@@ -199,8 +200,8 @@ function renderBackupTable(files, type) {
                 <td>${formatDateTime(f.createdAt)}</td>
                 <td>
                   <div class="actions-cell">
-                    <button class="btn btn-primary btn-sm" data-restore-type="${escapeHtml(type)}" data-restore-file="${escapeHtml(f.filename)}">Restore</button>
-                    <a class="btn btn-outline btn-sm" href="${API_BASE}/backups/download/${encodeURIComponent(type)}/${encodeURIComponent(f.filename)}" download>Download</a>
+                    <button class="btn btn-primary btn-sm" data-restore-type="${escapeHtml(type)}" data-restore-file="${escapeHtml(f.filename)}">${t('bak.btn.restore')}</button>
+                    <a class="btn btn-outline btn-sm" href="${API_BASE}/backups/download/${encodeURIComponent(type)}/${encodeURIComponent(f.filename)}" download>${t('bak.btn.download')}</a>
                   </div>
                 </td>
               </tr>
