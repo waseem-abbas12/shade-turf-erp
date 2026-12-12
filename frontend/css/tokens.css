@@ -1,0 +1,47 @@
+/*
+ * Minimalist Two-Color Design System
+ * Color 1: Porcelain White & Ice Tint (#FFFFFF / #F4F7FC)
+ * Color 2: Royal Cobalt Blue & Deep Navy Ink (#1D4ED8 / #172554)
+ * Strictly ZERO gold, ZERO black, ZERO orange, ZERO green.
+ */
+:root {
+  /* Surface Palette (Porcelain White & Cool Ice) */
+  --surface-page: #f4f7fc;
+  --surface-card: #ffffff;
+  --surface-tint: #eff5ff;
+  --surface-tint-strong: #dbeafe;
+
+  /* Primary Accent & Ink Palette (Cobalt & Deep Navy Blue) */
+  --primary: #1d4ed8;
+  --primary-hover: #1e40af;
+  --primary-soft: #2563eb;
+  --primary-light: #3b82f6;
+  --primary-border: #bfdbfe;
+
+  --ink-strong: #172554;
+  --ink-body: #1e3a8a;
+  --ink-muted: #4b6494;
+  --ink-subtle: #6b84b4;
+  --ink-on-primary: #ffffff;
+
+  /* Hairlines & Borders */
+  --border-subtle: #dce6f7;
+  --border-strong: #93c5fd;
+
+  /* Elevation (Cobalt-tinted soft shadows, no black) */
+  --shadow-sm: 0 1px 3px rgba(29, 78, 216, 0.06);
+  --shadow-md: 0 8px 24px rgba(23, 37, 84, 0.08);
+  --shadow-lg: 0 18px 40px rgba(23, 37, 84, 0.14);
+
+  /* Typography & Radii */
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "Cascadia Code", "Consolas", monospace;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+  /* Layout Sizing */
+  --sidebar-width: 268px;
+  --topbar-height: 74px;
+}

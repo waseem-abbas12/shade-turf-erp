@@ -1,0 +1,9 @@
+node_modules/
+public/
+database/app.db
+database/app.db-wal
+database/app.db-shm
+backups/
+.vercel/
+.env
+.env.*
