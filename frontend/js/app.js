@@ -47,7 +47,51 @@ function updateHeaderAndNav() {
     btn.classList.toggle('active', btn.getAttribute('data-view') === state.activeView);
   });
 
+  const bottomViews = new Set(['dashboard', 'leads-visits', 'sites', 'accounts']);
+  document.querySelectorAll('#mobile-bottom-nav .mobile-nav-btn[data-view]').forEach((btn) => {
+    btn.classList.toggle('active', btn.getAttribute('data-view') === state.activeView);
+  });
+  document.getElementById('mobile-nav-more')?.classList.toggle('active', !bottomViews.has(state.activeView));
+
   renderSidebarCustomModules((slug) => navigateTo('custom-module', slug));
+}
+
+function setMobileSidebarOpen(isOpen) {
+  const sidebar = document.getElementById('sidebar');
+  const backdrop = document.getElementById('sidebar-backdrop');
+  sidebar?.classList.toggle('open', isOpen);
+  backdrop?.classList.toggle('open', isOpen);
+  document.body.classList.toggle('sidebar-open', isOpen);
+}
+
+function enhanceMobileTables(root) {
+  if (!root) return;
+  root.querySelectorAll('table').forEach((table) => {
+    const headers = Array.from(table.querySelectorAll('thead th')).map((th) => th.textContent.trim());
+    if (!headers.length) return;
+    table.classList.add('mobile-cards');
+    table.querySelectorAll('tbody tr').forEach((row) => {
+      Array.from(row.children).forEach((cell, idx) => {
+        if (cell.tagName !== 'TD' || cell.dataset.mobileReady === '1') return;
+        cell.dataset.mobileReady = '1';
+        if (cell.hasAttribute('colspan')) {
+          cell.classList.add('mobile-full-cell');
+          return;
+        }
+        cell.setAttribute('data-label', headers[idx] || '');
+        if (cell.querySelector('.actions-cell')) {
+          cell.classList.add('mobile-actions-cell');
+          return;
+        }
+        const valWrap = document.createElement('div');
+        valWrap.className = 'mobile-cell-val';
+        while (cell.firstChild) {
+          valWrap.appendChild(cell.firstChild);
+        }
+        cell.appendChild(valWrap);
+      });
+    });
+  });
 }
 
 async function renderCurrentView() {
@@ -90,13 +134,15 @@ async function renderCurrentView() {
   } catch (err) {
     container.innerHTML = `<div class="empty-state">${t('common.errorLoading', { error: err.message })}</div>`;
     showToast(t('common.loadError'), err.message, true);
+  } finally {
+    enhanceMobileTables(container);
   }
 }
 
 async function navigateTo(view, customSlug = null) {
   state.activeView = view;
   state.activeCustomModuleSlug = customSlug;
-  document.getElementById('sidebar')?.classList.remove('open');
+  setMobileSidebarOpen(false);
   await renderCurrentView();
 }
 
@@ -135,9 +181,22 @@ function bindGlobalEvents() {
     navigateTo('backups');
   });
 
-  // Mobile menu toggle
+  // Mobile menu & bottom nav handlers
   document.getElementById('mobile-menu-btn')?.addEventListener('click', () => {
-    document.getElementById('sidebar')?.classList.toggle('open');
+    const isOpen = document.getElementById('sidebar')?.classList.contains('open');
+    setMobileSidebarOpen(!isOpen);
+  });
+  document.getElementById('mobile-sidebar-close')?.addEventListener('click', () => setMobileSidebarOpen(false));
+  document.getElementById('sidebar-backdrop')?.addEventListener('click', () => setMobileSidebarOpen(false));
+
+  document.querySelectorAll('#mobile-bottom-nav .mobile-nav-btn[data-view]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      navigateTo(btn.getAttribute('data-view'));
+    });
+  });
+  document.getElementById('mobile-nav-more')?.addEventListener('click', () => {
+    const isOpen = document.getElementById('sidebar')?.classList.contains('open');
+    setMobileSidebarOpen(!isOpen);
   });
 
   // Modal close handlers
@@ -150,7 +209,16 @@ function bindGlobalEvents() {
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       closeModal();
+      setMobileSidebarOpen(false);
     }
+  });
+
+  // Keep dynamic tables mobile-card friendly across sub-tabs and modals
+  ['main-content', 'app-modal-body'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el || typeof MutationObserver === 'undefined') return;
+    const observer = new MutationObserver(() => enhanceMobileTables(el));
+    observer.observe(el, { childList: true, subtree: true });
   });
 }
 
