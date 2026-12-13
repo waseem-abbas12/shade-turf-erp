@@ -12,6 +12,7 @@
     "vercel-build": "node -e \"require('fs').cpSync('frontend','public',{recursive:true})\""
   },
   "dependencies": {
+    "@vercel/blob": "^2.9.0",
     "cors": "^2.8.5",
     "express": "^4.21.2"
   }

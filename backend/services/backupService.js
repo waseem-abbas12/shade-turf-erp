@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { WRITABLE_ROOT, IS_VERCEL, DB_PATH, SCHEMA_PATH, DatabaseSync, getDb, closeDb, reopenDb } = require('../config/db');
+const cloudStorage = require('./cloudStorageService');
 
 const BACKUPS_ROOT = path.join(WRITABLE_ROOT, 'backups');
 const BACKUP_DIRS = {
@@ -112,6 +113,14 @@ async function createBackupSnapshot(type, baseName, reason = '') {
     const payload = exportFullJsonData({ backupType: type, reason });
     atomicWriteFileSync(jsonTarget, JSON.stringify(payload, null, 2));
 
+    // 3. Persist permanently to Private Vercel Blob when configured
+    if (cloudStorage.isCloudEnabled()) {
+      await cloudStorage.syncLiveStateToCloud(payload);
+      if (type === 'daily' || type === 'pre_restore') {
+        await cloudStorage.saveCloudBackupSnapshot(type, `${baseName}.json`, payload);
+      }
+    }
+
     lastBackupError = null;
     pruneBackups(type);
 
@@ -183,6 +192,14 @@ async function ensureDailyBackup(force = false, reason = 'scheduled_daily') {
     return { skipped: true, reason: 'Daily backup already exists for today', dbFilename: `${baseName}.db` };
   }
 
+  if (!force && cloudStorage.isCloudEnabled()) {
+    const cloudItems = await cloudStorage.listCloudBackups();
+    const existingCloudDaily = cloudItems.find((b) => b.type === 'daily' && b.filename === `${baseName}.json`);
+    if (existingCloudDaily) {
+      return { skipped: true, reason: 'Daily backup already exists in permanent cloud storage', dbFilename: `${baseName}.json` };
+    }
+  }
+
   return createBackupSnapshot('daily', baseName, reason);
 }
 
@@ -237,6 +254,40 @@ function listBackups() {
       totalSnapshots: daily.filter((b) => b.format === 'db').length + instant.filter((b) => b.format === 'db').length + pre_restore.filter((b) => b.format === 'db').length,
       totalSizeBytes,
       retention: RETENTION_LIMITS,
+      ...cloudStorage.getCloudStatus(),
+    },
+  };
+}
+
+async function listBackupsWithCloud() {
+  const localData = listBackups();
+  if (!cloudStorage.isCloudEnabled()) {
+    return localData;
+  }
+
+  const cloudItems = await cloudStorage.listCloudBackups(true);
+  const mergeGroup = (localItems, type) => {
+    const seen = new Set(localItems.map((item) => item.filename));
+    const additions = cloudItems.filter((item) => item.type === type && !seen.has(item.filename));
+    return [...localItems, ...additions].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  };
+
+  const daily = mergeGroup(localData.daily, 'daily');
+  const instant = mergeGroup(localData.instant, 'instant');
+  const pre_restore = mergeGroup(localData.pre_restore, 'pre_restore');
+  const all = [...daily, ...instant, ...pre_restore];
+  const totalSizeBytes = all.reduce((acc, item) => acc + item.sizeBytes, 0);
+
+  return {
+    daily,
+    instant,
+    pre_restore,
+    health: {
+      ...localData.health,
+      lastDailyBackup: daily[0] || localData.health.lastDailyBackup,
+      totalFiles: all.length,
+      totalSizeBytes,
+      ...cloudStorage.getCloudStatus(),
     },
   };
 }
@@ -348,14 +399,30 @@ function restoreFromJsonPayload(payload) {
 }
 
 async function restoreBackup({ type, filename, jsonData, dbBase64 }) {
+  // Ensure pre-restore reads latest state before capturing safety snapshot
+  if (cloudStorage.isCloudEnabled() && !jsonData && !dbBase64) {
+    await ensureCloudSynced(true);
+  }
+
   // Always take a pre-restore safety snapshot before changing anything
   const safetySnapshot = await createPreRestoreBackup(
     filename ? `before_restore_${type}_${filename}` : 'before_uploaded_restore'
   );
 
+  const syncRestoredToCloud = async (sourceLabel) => {
+    if (cloudStorage.isCloudEnabled()) {
+      const payload = exportFullJsonData({
+        backupType: 'restore',
+        reason: `Restored from ${sourceLabel}`,
+      });
+      await cloudStorage.syncLiveStateToCloud(payload);
+    }
+  };
+
   if (jsonData) {
     const parsed = typeof jsonData === 'string' ? JSON.parse(jsonData) : jsonData;
     restoreFromJsonPayload(parsed);
+    await syncRestoredToCloud('uploaded_json');
     return {
       restoredFrom: 'uploaded_json',
       safetySnapshot,
@@ -378,6 +445,7 @@ async function restoreBackup({ type, filename, jsonData, dbBase64 }) {
       atomicCopyFileSync(tempUploadDb, DB_PATH);
       const db = reopenDb();
       db.exec(fs.readFileSync(SCHEMA_PATH, 'utf8'));
+      await syncRestoredToCloud('uploaded_db');
       return {
         restoredFrom: 'uploaded_db',
         safetySnapshot,
@@ -387,12 +455,31 @@ async function restoreBackup({ type, filename, jsonData, dbBase64 }) {
     }
   }
 
-  const resolvedPath = resolveSafeBackupPath(type, filename);
+  let resolvedPath = null;
+  try {
+    resolvedPath = resolveSafeBackupPath(type, filename);
+  } catch (err) {
+    if (cloudStorage.isCloudEnabled() && String(filename || '').endsWith('.json')) {
+      const cleanName = path.basename(String(filename || ''));
+      const cloudPayload = await cloudStorage.fetchCloudBackupJson(type, cleanName);
+      if (cloudPayload) {
+        restoreFromJsonPayload(cloudPayload);
+        await syncRestoredToCloud(`${type}/${cleanName} (cloud)`);
+        return {
+          restoredFrom: `${type}/${cleanName}`,
+          format: 'json',
+          safetySnapshot,
+        };
+      }
+    }
+    throw err;
+  }
 
   if (resolvedPath.endsWith('.json')) {
     const raw = fs.readFileSync(resolvedPath, 'utf8');
     const parsed = JSON.parse(raw);
     restoreFromJsonPayload(parsed);
+    await syncRestoredToCloud(`${type}/${filename}`);
     return {
       restoredFrom: `${type}/${filename}`,
       format: 'json',
@@ -411,12 +498,21 @@ async function restoreBackup({ type, filename, jsonData, dbBase64 }) {
   atomicCopyFileSync(resolvedPath, DB_PATH);
   const db = reopenDb();
   db.exec(fs.readFileSync(SCHEMA_PATH, 'utf8'));
+  await syncRestoredToCloud(`${type}/${filename}`);
 
   return {
     restoredFrom: `${type}/${filename}`,
     format: 'db',
     safetySnapshot,
   };
+}
+
+async function ensureCloudSynced(isMutation = false) {
+  return cloudStorage.ensureSyncedFromCloud({
+    isMutation,
+    exportPayloadFn: exportFullJsonData,
+    restorePayloadFn: restoreFromJsonPayload,
+  });
 }
 
 function initBackupScheduler() {
@@ -459,7 +555,10 @@ module.exports = {
   ensureDailyBackup,
   createPreRestoreBackup,
   listBackups,
+  listBackupsWithCloud,
   restoreBackup,
   resolveSafeBackupPath,
   initBackupScheduler,
+  ensureCloudSynced,
+  getCloudStatus: cloudStorage.getCloudStatus,
 };

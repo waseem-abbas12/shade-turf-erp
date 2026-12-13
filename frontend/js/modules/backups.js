@@ -12,8 +12,8 @@ export async function renderBackups(container, onRestored) {
     <div class="kpi-grid">
       <div class="kpi-card kpi-highlight">
         <div class="kpi-label">${t('bak.kpi.status')}</div>
-        <div class="kpi-value">${health.schedulerActive ? t('bak.kpi.active') : t('bak.kpi.ready')}</div>
-        <div class="kpi-meta">${t('bak.kpi.statusMeta')}</div>
+        <div class="kpi-value">${health.cloudEnabled ? t('bak.kpi.cloudActive') : (health.schedulerActive ? t('bak.kpi.active') : t('bak.kpi.ready'))}</div>
+        <div class="kpi-meta">${health.cloudEnabled ? t('bak.kpi.cloudMeta') : t('bak.kpi.statusMeta')}</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">${t('bak.kpi.lastDaily')}</div>

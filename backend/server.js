@@ -25,6 +25,20 @@ app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 // Initialize SQLite database on boot
 getDb();
 
+// Ensure permanent cloud state is hydrated/synced before serving any API request
+app.use('/api', async (req, _res, next) => {
+  try {
+    const isMutation = !['GET', 'HEAD', 'OPTIONS'].includes(req.method);
+    if (req.path === '/backups/restore') {
+      return next();
+    }
+    await backupService.ensureCloudSynced(isMutation);
+    return next();
+  } catch (err) {
+    return next(err);
+  }
+});
+
 app.get('/api/health', (_req, res) => {
   try {
     const db = getDb();
@@ -39,6 +53,7 @@ app.get('/api/health', (_req, res) => {
         connected: row && row.ok === 1,
         path: DB_PATH,
         journalMode: journalRow ? Object.values(journalRow)[0] : 'unknown',
+        ...backupService.getCloudStatus(),
       },
       backups: backupData.health,
     });

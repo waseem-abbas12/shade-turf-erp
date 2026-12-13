@@ -1,8 +1,10 @@
+const path = require('path');
 const backupService = require('../services/backupService');
+const cloudStorage = require('../services/cloudStorageService');
 const { asyncHandler, createHttpError } = require('./helpers');
 
 const getBackups = asyncHandler(async (_req, res) => {
-  const data = backupService.listBackups();
+  const data = await backupService.listBackupsWithCloud();
   res.json(data);
 });
 
@@ -17,7 +19,7 @@ const runBackupNow = asyncHandler(async (req, res) => {
     results.instant = await backupService.createInstantBackup('manual_instant_run');
   }
 
-  const list = backupService.listBackups();
+  const list = await backupService.listBackupsWithCloud();
   res.status(201).json({ results, ...list });
 });
 
@@ -32,7 +34,7 @@ const restoreFromBackup = asyncHandler(async (req, res) => {
   }
 
   const outcome = await backupService.restoreBackup({ type, filename, jsonData, dbBase64 });
-  const list = backupService.listBackups();
+  const list = await backupService.listBackupsWithCloud();
   res.json({
     message: 'Full database & customizer restore completed successfully.',
     outcome,
@@ -53,8 +55,21 @@ const exportJsonBackup = asyncHandler(async (_req, res) => {
 
 const downloadBackupFile = asyncHandler(async (req, res) => {
   const { type, filename } = req.params;
-  const resolved = backupService.resolveSafeBackupPath(type, filename);
-  res.download(resolved, filename);
+  try {
+    const resolved = backupService.resolveSafeBackupPath(type, filename);
+    return res.download(resolved, filename);
+  } catch (err) {
+    const cleanName = path.basename(String(filename || ''));
+    if (cloudStorage.isCloudEnabled() && ['daily', 'pre_restore', 'instant'].includes(type) && cleanName.endsWith('.json')) {
+      const payload = await cloudStorage.fetchCloudBackupJson(type, cleanName);
+      if (payload) {
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.setHeader('Content-Disposition', `attachment; filename="${cleanName}"`);
+        return res.send(JSON.stringify(payload, null, 2));
+      }
+    }
+    throw err;
+  }
 });
 
 module.exports = {

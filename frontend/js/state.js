@@ -57,7 +57,10 @@ export function updateBackupIndicators(latestBackup = null) {
     const lastDaily = health.lastDailyBackup
       ? formatDateTime(health.lastDailyBackup.createdAt)
       : t('shield.scheduled');
-    sidebarMeta.innerHTML = `${t('shield.instant')}: ${lastInstant}<br>${t('shield.daily')}: ${lastDaily}`;
+    const cloudLine = health.cloudEnabled
+      ? `<br>${t('shield.cloud')}: ${health.lastCloudSyncAt ? formatDateTime(health.lastCloudSyncAt) : t('shield.cloudPermanent')}`
+      : '';
+    sidebarMeta.innerHTML = `${t('shield.instant')}: ${lastInstant}<br>${t('shield.daily')}: ${lastDaily}${cloudLine}`;
   }
 }
 
