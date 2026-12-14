@@ -1,0 +1,39 @@
+====================================================================
+  SHADE & TURF ERP — WINDOWS PC QUICK GUIDE (English & Roman Urdu)
+====================================================================
+
+1. SOFTWARE CHALANE KA TAREEQA (How to Run on PC)
+--------------------------------------------------
+- Double-click:  Start-Shade-Turf-ERP.bat
+- 1-2 second mein browser khud-ba-khud open hoga: http://localhost:3000
+- Yeh bilkul OFFLINE chalta hai (internet ki zaroorat nahi).
+- 3 Languages available hain: EN | اردو (RTL) | Roman.
+
+2. DESKTOP SHORTCUT BANAYEIN (Optional)
+---------------------------------------
+- Double-click:  Create-Desktop-Shortcut.bat
+- Is se aapke Desktop par "Shade & Turf ERP" ka icon ban jayega.
+
+3. BAND KARNE KA TAREEQA (How to Stop)
+--------------------------------------
+- Khuli hui black server window ko close (X) kar dein, YA
+- Double-click:  Stop-Shade-Turf-ERP.bat
+
+4. PERMANENT DATA & AUTO-BACKUPS LOCATION (PC)
+----------------------------------------------
+- Live Database:         database\app.db
+- Instant Save Backups:  backups\instant\   (har save par .db + .json)
+- Daily Auto Backups:    backups\daily\     (rozana automatic copy)
+- Pre-Restore Backups:   backups\pre_restore\
+
+5. DOOSRE COMPUTER PAR LE JANE KE LIYE
+-------------------------------------
+- Shade-Turf-ERP-PC.zip file ko USB / D: Drive par rakh lein.
+- Kisi bhi PC par Node.js (v22.5+ ya v26+) install ho to zip extract
+  karke Start-Shade-Turf-ERP.bat double-click karein — khud chal jayega.
+
+6. ONLINE CLOUD / MOBILE ACCESS
+-------------------------------
+- Live Cloud URL: https://shade-turf-erp.vercel.app
+  (Mobile aur bahar se access + Vercel Private Blob permanent storage)
+====================================================================
