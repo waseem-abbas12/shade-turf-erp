@@ -71,8 +71,8 @@ app.use('/api/employees', employeesRoutes);
 app.use('/api/customizer', customizerRoutes);
 app.use('/api/backups', backupRoutes);
 
-// Serve static Vanilla HTML/CSS/JS frontend
-app.use(express.static(FRONTEND_DIR));
+// Serve static Vanilla HTML/CSS/JS frontend (allow .well-known for Android TWA assetlinks)
+app.use(express.static(FRONTEND_DIR, { dotfiles: 'allow' }));
 
 app.use('/api', (_req, res) => {
   res.status(404).json({ error: 'API endpoint not found.' });

@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.vercel.shade_turf_erp.twa",
+      "sha256_cert_fingerprints": [
+        "E4:79:A5:2B:DC:D0:5E:19:6B:91:17:CA:20:69:55:09:92:EC:29:8E:3A:6F:90:06:02:57:9B:B2:E7:3F:AA:B7"
+      ]
+    }
+  }
+]
